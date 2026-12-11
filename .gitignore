@@ -1,0 +1,11 @@
+/vendor/
+/dist/
+/node_modules/
+.phpunit.result.cache
+.phpactor.json
+.idea/
+.vscode/
+.DS_Store
+/.playwright/
+/.playwright-cli/
+/tests/e2e/out/

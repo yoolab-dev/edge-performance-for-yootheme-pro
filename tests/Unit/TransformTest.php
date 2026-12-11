@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+use EdgePerf\Html;
+use EdgePerf\Transform\DeferScripts;
+use EdgePerf\Transform\FontPreload;
+use EdgePerf\Transform\LcpImages;
+use EdgePerf\Transform\PreinitLayout;
+
+// Markup shapes below are reduced from real YOOtheme 5.0.x pages in perf-lab (wp-woolberry, wp-greenfield,
+// jm-woolberry). Each case is a behaviour the experiments needed.
+
+describe('Html', function () {
+    it('leaves script blocks untouched', function () {
+        $html = '<p>a</p><script>var t = "<img width=\"600\">";</script><p>b</p>';
+        $out = Html::outsideScripts($html, fn(string $s): string => str_replace(['<p>', '<img'], ['<p class="x">', '<img loading="lazy"'], $s));
+        expect($out)->toBe('<p class="x">a</p><script>var t = "<img width=\"600\">";</script><p class="x">b</p>');
+    });
+
+    it('parses UIkit options', function () {
+        expect(Html::ukOptions('ratio: 660:882; minHeight: 360;  autoplayInterval: 5000;'))
+            ->toBe(['ratio' => '660:882', 'minheight' => '360', 'autoplayinterval' => '5000']);
+    });
+
+    it('appends to or creates the style attribute', function () {
+        expect(Html::addStyle('<div class="a" style="color:red;">', 'height:1px'))->toBe('<div class="a" style="color:red;height:1px">');
+        expect(Html::addStyle('<div class="a">', 'height:1px'))->toBe('<div style="height:1px" class="a">');
+    });
+});
+
+describe('PreinitLayout', function () {
+    it('adds the uk-grid class, but not to uk-grid-* attributes or classes', function () {
+        $t = new PreinitLayout();
+        $out = $t->apply('<div class="tm-grid" uk-grid><div uk-grid-match></div><ul uk-grid="masonry: true"></ul><div class="uk-grid" uk-grid></div>');
+        expect($out)->toBe('<div class="uk-grid tm-grid" uk-grid><div uk-grid-match></div><ul class="uk-grid" uk-grid="masonry: true"></ul><div class="uk-grid" uk-grid></div>');
+        expect($t->stats['grid'])->toBe(2);
+    });
+
+    it('sizes slideshow items from ratio and min/max height, defaulting to 16:9', function () {
+        $html = '<div uk-slideshow="ratio: 660:882;"><div class="uk-slideshow-items"></div></div>'
+            . '<div uk-slideshow="minHeight: 360; maxHeight: 900; autoplay: 1;"><ul class="uk-slideshow-items" style="x:y"></ul></div>'
+            . '<div uk-slideshow="ratio: false"><div class="uk-slideshow-items"></div></div>';
+        $out = (new PreinitLayout())->apply($html);
+        expect($out)->toContain('<div style="aspect-ratio:660/882" class="uk-slideshow-items">')
+            ->toContain('<ul class="uk-slideshow-items" style="x:y;aspect-ratio:16/9;min-height:360px;max-height:900px">')
+            ->toContain('<div uk-slideshow="ratio: false"><div class="uk-slideshow-items"></div>');
+    });
+
+    it('ignores uk-slideshow-item navigation attributes', function () {
+        $html = '<a uk-slideshow-item="next"></a><div class="uk-slideshow-items"></div>';
+        expect((new PreinitLayout())->apply($html))->toBe($html);
+    });
+
+    it('computes viewport heights like UIkit', function (string $options, ?string $css) {
+        $out = (new PreinitLayout())->apply('<div uk-height-viewport="' . $options . '">');
+        if ($css === null) {
+            expect($out)->not->toContain('style=');
+        } else {
+            expect($out)->toContain('style="' . $css . '"');
+        }
+    })->with([
+        'plain' => ['', 'min-height:100vh'],
+        'offset-top' => ['offset-top: true;', 'min-height:calc(100vh - var(--edgeperf-offset))'],
+        'property height' => ['property: height; offset-top: true;', 'height:calc(100vh - var(--edgeperf-offset))'],
+        'offset-bottom percent' => ['offset-top: true; offset-bottom: 20;', 'min-height:calc(100vh - var(--edgeperf-offset) - 20vh)'],
+        'offset-bottom px' => ['offset-bottom: 50px', 'min-height:calc(100vh - 50px)'],
+        'offset-bottom true' => ['offset-bottom: true', null],
+        'offset-bottom selector' => ['offset-bottom: !.uk-section', null],
+        'expand' => ['expand: true', null],
+    ]);
+
+    it('detects pages that need the header offset', function () {
+        expect(PreinitLayout::needsOffset('<div uk-height-viewport="offset-top: true;">'))->toBeTrue();
+        expect(PreinitLayout::needsOffset('<div uk-height-viewport="">'))->toBeFalse();
+    });
+
+    it('writes the offset per breakpoint', function () {
+        expect(PreinitLayout::offsetCss(86, 98))->toBe(':root{--edgeperf-offset:86px}@media (min-width:960px){:root{--edgeperf-offset:98px}}');
+    });
+
+    it('does not rewrite markup inside scripts', function () {
+        $html = '<script>x = "<div uk-grid>";</script>';
+        expect((new PreinitLayout())->apply($html))->toBe($html);
+    });
+});
+
+describe('DeferScripts', function () {
+    it('defers UIkit, icons, theme.js and custom.js only', function () {
+        $html = '<head><script src="/j/jquery.min.js"></script>'
+            . '<script src="/t/uikit/dist/js/uikit.min.js?5.0.57"></script>'
+            . '<script src="/t/uikit/dist/js/uikit-icons-woolberry.min.js?5.0.57"></script>'
+            . '<script src="/t/js/theme.js?5.0.57"></script></head>';
+        $t = new DeferScripts();
+        $out = $t->apply($html);
+        expect($t->deferred)->toBe(3);
+        expect($out)->toContain('<script src="/j/jquery.min.js"></script>')
+            ->toContain('<script defer src="/t/uikit/dist/js/uikit.min.js?5.0.57"></script>')
+            ->toContain('<script defer src="/t/js/theme.js?5.0.57"></script>');
+    });
+
+    it('moves the deferred tags before an earlier module script (Joomla newsletter/search)', function () {
+        $html = '<script src="/a/newsletter.js" type="module"></script><script src="/c/core.min.js"></script>'
+            . '<script src="/u/uikit.min.js"></script><script src="/u/theme.js"></script>';
+        $t = new DeferScripts();
+        $out = $t->apply($html);
+        expect($t->reordered)->toBeTrue();
+        expect($out)->toBe('<script defer src="/u/uikit.min.js"></script><script defer src="/u/theme.js"></script>'
+            . '<script src="/a/newsletter.js" type="module"></script><script src="/c/core.min.js"></script>');
+    });
+
+    it('keeps scripts that are already deferred or async', function () {
+        $t = new DeferScripts();
+        $t->apply('<script src="/u/uikit.min.js" defer></script>');
+        expect($t->deferred)->toBe(0);
+    });
+});
+
+describe('LcpImages', function () {
+    $page = '<head><title>t</title></head><body>'
+        . '<img src="/c/hero-1.webp" fetchpriority="high">'
+        . '<picture><source type="image/webp" srcset="/c/lcp-640.webp 640w, /c/lcp-1280.webp 1280w"><img src="/c/lcp.jpg" loading="lazy"></picture>'
+        . '<img src="/c/below-1.webp">'
+        . '<script>var g = "<img src=\"/c/in-script.webp\">";</script>'
+        . '<img src="/c/below-2.webp" loading="eager"></body>';
+
+    it('hints the measured LCP, drops YOOtheme\'s wrong guess and lazy-loads what follows', function () use ($page) {
+        $t = new LcpImages();
+        $out = $t->apply($page, 'lcp-640.webp', null);
+        expect($t->hinted)->toBeTrue();
+        expect($t->yoothemeHintsDropped)->toBe(1);
+        expect($out)->toContain('<img src="/c/hero-1.webp">')
+            ->toContain('<img fetchpriority="high" loading="eager" src="/c/lcp.jpg">')
+            ->toContain('<img loading="lazy" src="/c/below-1.webp">')
+            ->toContain('<img loading="lazy" src="/c/below-2.webp">')
+            ->toContain('"<img src=\"/c/in-script.webp\">"');
+        expect($t->lazied)->toBe(2);
+    });
+
+    it('starts lazy-loading after the later of the mobile and desktop LCP', function () use ($page) {
+        $t = new LcpImages();
+        $out = $t->apply($page, 'hero-1.webp', 'below-1.webp');
+        expect($out)->toContain('<img src="/c/lcp.jpg" loading="lazy">') // untouched: already lazy, between the two
+            ->toContain('<img src="/c/below-1.webp">')
+            ->toContain('<img loading="lazy" src="/c/below-2.webp">');
+    });
+
+    it('preloads a uk-img background whose URL is only in data-sources', function () {
+        $sources = htmlspecialchars(json_encode([['type' => 'image/webp', 'srcset' => '/c/news-768.webp 768w, /c/news-1220.webp 1220w', 'sizes' => '(max-aspect-ratio: 1220/860) 142vh']]) ?: '', ENT_QUOTES);
+        $html = '<head></head><body><div data-sources="' . $sources . '" uk-img></div><img src="/c/x.webp"></body>';
+        $t = new LcpImages();
+        $out = $t->apply($html, 'news-1220.webp', null);
+        expect($t->preload)->toContain('imagesrcset="/c/news-768.webp 768w, /c/news-1220.webp 1220w"')
+            ->toContain('imagesizes="(max-aspect-ratio: 1220/860) 142vh"')
+            ->toContain('type="image/webp"');
+        expect($out)->toContain($t->preload . '</head>')
+            ->toContain('<img loading="lazy" src="/c/x.webp">');
+    });
+
+    it('does nothing for an unknown or missing LCP', function () use ($page) {
+        $t = new LcpImages();
+        expect($t->apply($page, 'not-on-page.webp', null))->toBe($page);
+        expect($t->apply($page, null, null))->toBe($page);
+    });
+
+    it('matches a file name only as a path segment', function () {
+        $html = '<body><img src="/c/big-hero.webp"><img src="/c/z.webp"></body>';
+        expect((new LcpImages())->apply($html, 'hero.webp', null))->toBe($html);
+    });
+});
+
+describe('FontPreload', function () {
+    it('preloads the Latin woff2 subset of each face, before the stylesheet', function () {
+        $css = '@font-face{font-family:A;unicode-range:u+460-52f;src:url(../fonts/a-cyr.woff2) format("woff2")}'
+            . '@font-face{font-family:A;unicode-range:u+??,u+131;src:url(../fonts/a-latin.woff2) format("woff2")}'
+            . '@font-face{font-family:B;src:url("../fonts/b.woff2") format("woff2")}';
+        $html = '<head><link href="/wp-content/themes/yootheme/css/theme.css?ver=1" rel="stylesheet"></head>';
+        $t = new FontPreload();
+        $out = $t->apply($html, fn(string $path): ?string => $path === '/wp-content/themes/yootheme/css/theme.css' ? $css : null);
+        expect($t->count)->toBe(2);
+        expect($out)->toContain('href="/wp-content/themes/yootheme/fonts/a-latin.woff2"')
+            ->toContain('href="/wp-content/themes/yootheme/fonts/b.woff2"')
+            ->not->toContain('a-cyr');
+        expect(strpos($out, 'a-latin'))->toBeLessThan((int) strpos($out, 'theme.css'));
+    });
+});

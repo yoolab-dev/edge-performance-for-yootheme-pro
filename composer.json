@@ -1,0 +1,48 @@
+{
+    "name": "yootheme-edgeperf/edgeperf",
+    "description": "Edge Performance for YOOtheme Pro: deferred UIkit without layout shift, and LCP-aware image loading learned from real visits.",
+    "type": "project",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.1"
+    },
+    "require-dev": {
+        "laravel/pint": "1.32.3",
+        "pestphp/pest": "5.3.7",
+        "phpstan/phpstan": "2.4.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "EdgePerf\\": "modules/edgeperf/src/",
+            "EdgePerf\\Wordpress\\": "modules/edgeperf-wordpress/src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "EdgePerf\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "lint": "taskset -c 0-7 pint --test",
+        "fix": "taskset -c 0-7 pint",
+        "analyse": "taskset -c 0-7 phpstan analyse --memory-limit=1G",
+        "test": "taskset -c 0-7 pest --testsuite=Unit",
+        "test:js": "taskset -c 0-7 node --test tests/js/*.test.mjs",
+        "check": [
+            "@lint",
+            "@analyse",
+            "@test",
+            "@test:js"
+        ]
+    },
+    "config": {
+        "platform": {
+            "php": "8.4.28"
+        },
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable"
+}

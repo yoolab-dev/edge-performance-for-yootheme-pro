@@ -1,0 +1,14 @@
+parameters:
+    level: 8
+    paths:
+        - modules/edgeperf/src
+        - modules/edgeperf-wordpress/src
+        - modules/edgeperf-wordpress/bootstrap.php
+    stubFiles:
+        - stubs/wordpress.stub
+    scanFiles:
+        - stubs/wordpress.stub
+    # Set per site/request; their stub values are placeholders.
+    dynamicConstantNames:
+        - WP_DEBUG
+        - REST_REQUEST
