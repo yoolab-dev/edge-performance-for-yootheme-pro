@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 — 2026-12-11
 
 - **Licence:** MIT instead of GPL-2.0-or-later. Release 0.1.0 keeps its GPL-2.0-or-later grant.
 - Purges held back by the 10-minute throttle are no longer dropped: they are queued and run once the
@@ -8,6 +8,8 @@
   after the window). The queue keeps at most 200 pages and turns into one full purge beyond that.
   Joomla now also retries a held-back full purge.
 - New log event `cache.purge_deferred` (scope, count, queue size, due time) for every held-back purge.
+- Reproducible packages: the same commit builds byte-identical zips (file times from the last
+  commit, UTC, sorted entries).
 - Verified against the real LiteSpeed Cache 7.9.4 on OpenLiteSpeed: per-page and full purge, throttle,
   wp-cron catch-up, optimiser exclusions in defer and delay modes.
 

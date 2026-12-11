@@ -8,6 +8,18 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 target="${1:-all}"
 version="${2:-0.0.0-dev}"
+# zip stores local time: pin the zone so every machine writes the same bytes.
+export TZ=UTC
+# File times come from the last commit (SOURCE_DATE_EPOCH convention): the same commit gives the
+# same bytes, and each release gets new times, so PHP's opcache (which compares mtimes) never keeps
+# running the previous version after an update. A tree with uncommitted changes uses "now".
+if epoch="$(git -C "$root" log -1 --format=%ct 2>/dev/null)" && [[ -z "$(git -C "$root" status --porcelain 2>/dev/null)" ]]; then
+    :
+else
+    epoch="$(date -u +%s)"
+fi
+epoch="${SOURCE_DATE_EPOCH:-$epoch}"
+date="$(date -u -d "@$epoch" +%Y-%m-%d)"
 dist="$root/dist"
 
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
@@ -30,7 +42,7 @@ stage() {
     # Entry files (may include folders, e.g. Joomla's services/ and src/), with placeholders filled.
     cp -R "$root/build/$cms/." "$dir/"
     while IFS= read -r -d '' file; do
-        sed -i -e "s/{{VERSION}}/$version/g" -e "s/{{DATE}}/$(date -u +%Y-%m-%d)/g" "$file"
+        sed -i -e "s/{{VERSION}}/$version/g" -e "s/{{DATE}}/$date/g" "$file"
     done < <(grep -rlZ '{{VERSION}}\|{{DATE}}' "$dir" --include='*.php' --include='*.xml' || true)
 
     # No runtime dependencies: this only writes vendor/autoload.php for the plugin's classes.
@@ -38,7 +50,10 @@ stage() {
         --optimize-autoloader --classmap-authoritative --no-interaction --quiet)
     rm "$dir/composer.json" "$dir/composer.lock"
 
-    (cd "$dist/$cms" && rm -f "$dist/edgeperf-$cms-$version.zip" && zip -qr "$dist/edgeperf-$cms-$version.zip" edgeperf)
+    # Same order, same times, no extra attributes (-X): byte-identical zips from the same commit.
+    find "$dir" -exec touch -h -d "@$epoch" {} +
+    (cd "$dist/$cms" && rm -f "$dist/edgeperf-$cms-$version.zip" \
+        && find edgeperf -print | LC_ALL=C sort | zip -qX "$dist/edgeperf-$cms-$version.zip" -@)
     echo "build: $dist/edgeperf-$cms-$version.zip"
 }
 
