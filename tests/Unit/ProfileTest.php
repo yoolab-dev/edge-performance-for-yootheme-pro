@@ -17,6 +17,10 @@ describe('BeaconReport', function () {
         expect([$r->path, $r->viewport, $r->lcp, $r->offset])->toBe(['/news/', 'm', 'hero-3f731132.webp', 86]);
     });
 
+    it('accepts percent-encoded non-ASCII slugs', function () {
+        expect(BeaconReport::fromArray(['v' => 1, 'path' => '/not%C3%ADcias/', 'vc' => 'm', 'lcp' => ''])->path)->toBe('/not%C3%ADcias/');
+    });
+
     it('accepts "not an image" as an empty LCP', function () {
         expect(BeaconReport::fromArray(['v' => 1, 'path' => '/', 'vc' => 'd', 'lcp' => ''])->lcp)->toBe('');
     });
@@ -35,6 +39,13 @@ describe('BeaconReport', function () {
         'offset as string' => [['v' => 1, 'path' => '/', 'vc' => 'm', 'off' => '86']],
         'offset too large' => [['v' => 1, 'path' => '/', 'vc' => 'm', 'off' => 401]],
         'empty' => [['v' => 1, 'path' => '/', 'vc' => 'm']],
+        'dot segment' => [['v' => 1, 'path' => '/../../', 'vc' => 'm', 'lcp' => 'a.webp']],
+        'trailing dot segment' => [['v' => 1, 'path' => '/a/..', 'vc' => 'm', 'lcp' => 'a.webp']],
+        'empty segment' => [['v' => 1, 'path' => '//evil.test/x', 'vc' => 'm', 'lcp' => 'a.webp']],
+        'escaped dots' => [['v' => 1, 'path' => '/%2e%2e/', 'vc' => 'm', 'lcp' => 'a.webp']],
+        'escaped slash' => [['v' => 1, 'path' => '/a%2F..', 'vc' => 'm', 'lcp' => 'a.webp']],
+        'broken escape' => [['v' => 1, 'path' => '/a%zz', 'vc' => 'm', 'lcp' => 'a.webp']],
+        'query in path' => [['v' => 1, 'path' => '/a?x=1', 'vc' => 'm', 'lcp' => 'a.webp']],
         'font with markup' => [['v' => 1, 'path' => '/', 'vc' => 'd', 'fonts' => [['f' => 'A";}body{x', 'w' => '400', 's' => 'normal', 'sa' => 90, 'a' => 100, 'd' => 30]]]],
         'font size out of range' => [['v' => 1, 'path' => '/', 'vc' => 'd', 'fonts' => [['f' => 'A', 'w' => '400', 's' => 'normal', 'sa' => 900, 'a' => 100, 'd' => 30]]]],
         'font weight' => [['v' => 1, 'path' => '/', 'vc' => 'd', 'fonts' => [['f' => 'A', 'w' => 'bolder', 's' => 'normal', 'sa' => 90, 'a' => 100, 'd' => 30]]]],
@@ -77,7 +88,9 @@ describe('Profile', function () {
         foreach ([60.33, 60.1, 99.0] as $sa) {
             $p->record(BeaconReport::fromArray(['v' => 1, 'path' => '/', 'vc' => 'd', 'fonts' => [$font($sa)]]), 0);
         }
-        $p->record(BeaconReport::fromArray(['v' => 1, 'path' => '/', 'vc' => 'm', 'fonts' => [$font(10.0 + 30)]]), 0);
+        $p->record(BeaconReport::fromArray(['v' => 1, 'path' => '/', 'vc' => 'm', 'fonts' => [$font(70.0)]]), 0);
+        $p->record(BeaconReport::fromArray(['v' => 1, 'path' => '/', 'vc' => 'd', 'fonts' => [$font(140.0)]]), 0); // outlier: ignored
+        $p->record(BeaconReport::fromArray(['v' => 1, 'path' => '/', 'vc' => 'd', 'fonts' => [$font(140.0)]]), 0);
         expect($p->fonts())->toBe([['family' => 'Sofia Sans', 'weight' => '700', 'style' => 'normal', 'size' => 60.33, 'ascent' => 149.18, 'descent' => 49.73]]);
     });
 

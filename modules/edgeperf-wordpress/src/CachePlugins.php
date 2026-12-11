@@ -51,6 +51,19 @@ final class CachePlugins
         if ($plugins === [] || $paths === []) {
             return;
         }
+        // One purge per page per THROTTLE: reports alternating a page's LCP cannot keep it uncached.
+        $paths = array_values(array_filter($paths, static function (string $path): bool {
+            $key = 'edgeperf_pp_' . md5($path);
+            if (get_transient($key) !== false) {
+                return false;
+            }
+            set_transient($key, 1, self::THROTTLE);
+
+            return true;
+        }));
+        if ($paths === []) {
+            return;
+        }
         $origin = self::origin();
         $urls = array_map(static fn(string $path): string => $origin . $path, $paths);
         if (defined('LSCWP_V')) {

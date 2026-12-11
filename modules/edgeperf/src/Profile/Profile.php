@@ -14,6 +14,9 @@ final class Profile
 
     public const OFFSET_SAMPLES = 5;
 
+    /** Once a face has 3 samples, a new one further than this (percentage points) from the median is ignored. */
+    public const FONT_TOLERANCE = 3.0;
+
     /** Entries older than this are measured again. */
     public const STALE_AFTER = 30 * 86400;
 
@@ -190,6 +193,23 @@ final class Profile
         return $needs;
     }
 
+    /**
+     * @param list<array{float, float, float}> $samples
+     * @param array{float, float, float} $sample
+     */
+    private static function nearMedian(array $samples, array $sample): bool
+    {
+        foreach ([0, 1, 2] as $i) {
+            $values = array_column($samples, $i);
+            sort($values);
+            if (abs($values[intdiv(count($values), 2)] - $sample[$i]) > self::FONT_TOLERANCE) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /** Applies a report; returns true when anything changed (so unchanged reports cost no write). */
     public function record(BeaconReport $report, int $now): bool
     {
@@ -215,7 +235,11 @@ final class Profile
             foreach ($report->fonts as $f) {
                 $key = $f['family'] . '|' . $f['weight'] . '|' . $f['style'];
                 $samples = $this->fonts[$key]['samples'] ?? [];
-                $samples[] = [round($f['size'], 2), round($f['ascent'], 2), round($f['descent'], 2)];
+                $sample = [round($f['size'], 2), round($f['ascent'], 2), round($f['descent'], 2)];
+                if (count($samples) >= 3 && !self::nearMedian($samples, $sample)) {
+                    continue; // a forged or odd report cannot drag an established median
+                }
+                $samples[] = $sample;
                 $this->fonts[$key] = ['samples' => array_slice($samples, -self::OFFSET_SAMPLES), 't' => $now];
             }
             if (count($this->fonts) > 32) {

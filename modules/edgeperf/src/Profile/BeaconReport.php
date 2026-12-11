@@ -31,7 +31,11 @@ final class BeaconReport
             throw new InvalidReport('unsupported payload');
         }
         $path = $data['path'] ?? null;
-        if (!is_string($path) || !str_starts_with($path, '/') || strlen($path) > 200 || preg_match('/[\x00-\x20\x7f"<>\\\\]/', $path)) {
+        // A plain URL path: it becomes a cache-purge target, so no dot segments, empty segments, query,
+        // fragment, or encoded dot/slash/backslash (a purge API may map it onto a directory). Other
+        // %XX escapes stay: browsers send non-ASCII slugs that way.
+        if (!is_string($path) || !str_starts_with($path, '/') || strlen($path) > 200 || preg_match('/[\x00-\x20\x7f"<>\\\\?#]/', $path)
+            || str_contains($path, '//') || preg_match('#(?:^|/)\.\.?(?:/|$)#', $path) || preg_match('/%(?![0-9A-Fa-f]{2})|%2[EeFf]|%5[Cc]/', $path)) {
             throw new InvalidReport('invalid path');
         }
         $viewport = $data['vc'] ?? null;
@@ -71,7 +75,7 @@ final class BeaconReport
                 && is_string($f['f'] ?? null) && preg_match('/^[A-Za-z0-9 _-]{1,60}$/', $f['f'])
                 && is_string($f['w'] ?? null) && preg_match('/^[1-9]00$/', $f['w'])
                 && in_array($f['s'] ?? null, ['normal', 'italic'], true)
-                && self::between($f['sa'] ?? null, 30, 300) && self::between($f['a'] ?? null, 0, 300) && self::between($f['d'] ?? null, 0, 150);
+                && self::between($f['sa'] ?? null, 50, 150) && self::between($f['a'] ?? null, 60, 180) && self::between($f['d'] ?? null, 5, 70);
             if (!$ok) {
                 throw new InvalidReport('invalid font entry');
             }

@@ -25,7 +25,7 @@ final class PageCache
 
     public function purgeUrl(string $url): void
     {
-        if (!$this->enabled) {
+        if (!$this->enabled || !$this->firstPurgeInWindow($url)) {
             return;
         }
         $this->controller()->remove(md5(serialize([$url])), 'page');
@@ -44,6 +44,22 @@ final class PageCache
         $this->store->put('purged_at', (string) time());
         $this->controller()->clean('page');
         Log::event('cache.purged', ['scope' => 'all', 'plugins' => ['Joomla Page Cache']]);
+    }
+
+    /** One purge per page per THROTTLE: reports alternating a page's LCP cannot keep it uncached. */
+    private function firstPurgeInWindow(string $url): bool
+    {
+        $now = time();
+        $recent = json_decode($this->store->get('purged_pages') ?? '{}', true);
+        $recent = array_filter(is_array($recent) ? $recent : [], static fn(mixed $t): bool => is_int($t) && $now - $t < self::THROTTLE);
+        $key = md5($url);
+        if (isset($recent[$key])) {
+            return false;
+        }
+        $recent[$key] = $now;
+        $this->store->put('purged_pages', (string) json_encode(array_slice($recent, -200, null, true)));
+
+        return true;
     }
 
     private function controller(): \Joomla\CMS\Cache\CacheController

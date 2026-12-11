@@ -69,13 +69,15 @@ final class FontFallback
             $families[$f['family']] = true;
             $faces .= sprintf(
                 '@font-face{font-family:"%s Fallback";font-weight:%s;font-style:%s;src:local("Arial"),local("Liberation Sans");'
-                . 'size-adjust:%.2F%%;ascent-override:%.2F%%;descent-override:%.2F%%;line-gap-override:0%%}',
+                . 'size-adjust:%d%%;ascent-override:%d%%;descent-override:%d%%;line-gap-override:0%%}',
                 $f['family'],
                 $f['weight'],
                 $f['style'],
-                $f['size'],
-                $f['ascent'],
-                $f['descent'],
+                // Whole percent (under 1 % of a line box): the copy's content hash, and so its file, only
+                // changes when the metrics really do (same rounding as Profile::siteFingerprint).
+                round($f['size']),
+                round($f['ascent']),
+                round($f['descent']),
             );
             $this->faces++;
         }

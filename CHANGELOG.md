@@ -17,3 +17,7 @@
 - Daily cleanup of unused published stylesheets; uninstall removes all stored data.
 - Joomla 5/6 system plugin: same optimisations, options screen with learned data and reset, beacon via
   com_ajax, profile in `#__edgeperf_store`, Joomla page-cache purge (per page and full).
+- Hardening from the pre-release security review: report paths limited to plain URL paths (no dot or
+  empty segments, query, fragment, encoded dot/slash); font metrics limited to realistic ranges and
+  ignored when far from an established median; published stylesheets rounded to whole percent and
+  capped at 100 copies; each page purged at most once per 10 minutes.

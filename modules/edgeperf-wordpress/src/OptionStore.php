@@ -7,7 +7,7 @@ namespace EdgePerf\Wordpress;
 use EdgePerf\Profile\Profile;
 use EdgePerf\Profile\ProfileStore;
 
-/** The profile lives in one option, not autoloaded (up to ~150 KB for 1000 pages). */
+/** The profile lives in one option, not autoloaded (typically ~150 KB for 1000 pages, at most ~0.5 MB). */
 final class OptionStore implements ProfileStore
 {
     public const OPTION = 'edgeperf_profile';

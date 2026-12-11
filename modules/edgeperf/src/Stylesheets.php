@@ -14,6 +14,12 @@ final class Stylesheets
 {
     public const RETAIN = 30 * 86400;
 
+    /**
+     * Hard cap on published copies. At the cap nothing new is written and the page keeps the original
+     * theme stylesheet (no fallback fonts): deleting a copy instead could break cached pages linking it.
+     */
+    public const MAX_COPIES = 100; // ~60 MB worst case at ~600 KB per copy
+
     /** Reads a stylesheet by URL path, only inside $root and only *.css. */
     public static function reader(string $root): \Closure
     {
@@ -38,6 +44,11 @@ final class Stylesheets
             }
             $file = $dir . '/theme-' . $hash . '.css';
             if (!is_file($file)) {
+                if (count(glob($dir . '/theme-*.css') ?: []) >= self::MAX_COPIES) {
+                    Log::event('fonts.cap_reached', ['max' => self::MAX_COPIES]);
+
+                    return null;
+                }
                 if (!is_dir($dir) && !mkdir($dir, 0o755, true) && !is_dir($dir)) {
                     return null;
                 }

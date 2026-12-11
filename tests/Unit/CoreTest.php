@@ -46,4 +46,14 @@ describe('Stylesheets', function () {
         expect(Stylesheets::cleanup($this->dir . '/pub', time()))->toBe(1);
         expect(is_file($this->dir . '/pub/other.txt'))->toBeTrue();
     });
+
+    it('stops publishing at MAX_COPIES and keeps existing copies', function () {
+        $publish = Stylesheets::publisher($this->dir . '/pub', '/pub');
+        for ($i = 0; $i < Stylesheets::MAX_COPIES; $i++) {
+            expect($publish(sprintf('%016x', $i), 'a{}'))->not->toBeNull();
+        }
+        expect($publish('ffffffffffffffff', 'b{}'))->toBeNull();
+        expect($publish(sprintf('%016x', 0), 'a{}'))->toBe('/pub/theme-0000000000000000.css'); // existing still served
+        expect(count(glob($this->dir . '/pub/theme-*.css') ?: []))->toBe(Stylesheets::MAX_COPIES);
+    });
 });

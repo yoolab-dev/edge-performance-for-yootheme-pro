@@ -202,7 +202,7 @@ describe('FontFallback', function () {
         $t = new FontFallback();
         $out = (string) $t->rewrite($css, $metrics, '/wp-content/themes/yootheme/css');
         expect($t->faces)->toBe(2);
-        expect($out)->toStartWith('@font-face{font-family:"Sofia Sans Extra Condensed Fallback";font-weight:700;font-style:normal;src:local("Arial"),local("Liberation Sans");size-adjust:60.33%;ascent-override:149.18%;descent-override:49.73%;line-gap-override:0%}')
+        expect($out)->toStartWith('@font-face{font-family:"Sofia Sans Extra Condensed Fallback";font-weight:700;font-style:normal;src:local("Arial"),local("Liberation Sans");size-adjust:60%;ascent-override:149%;descent-override:50%;line-gap-override:0%}')
             ->toContain('@font-face{font-family:Sofia Sans Extra Condensed;font-weight:700;src:url(/wp-content/themes/yootheme/fonts/sofia-700.woff2)')
             ->toContain('h1{font-family:Sofia Sans Extra Condensed,"Sofia Sans Extra Condensed Fallback"}')
             ->toContain(".b{font-family:'PT Serif',\"PT Serif Fallback\",serif;")

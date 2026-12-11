@@ -1,5 +1,7 @@
 parameters:
     level: 8
+    # Lowest supported PHP (the plugin headers say 8.1).
+    phpVersion: 80100
     paths:
         - modules/edgeperf/src
         - modules/edgeperf-wordpress/src
