@@ -38,6 +38,49 @@ describe('PreinitLayout', function () {
         expect($t->stats['grid'])->toBe(2);
     });
 
+    it('pre-stacks grids whose items are full width at every viewport', function () {
+        $t = new PreinitLayout();
+        $html = '<div class="uk-child-width-1-1 uk-grid-medium" uk-grid><div><p>a<br></p></div><!-- <div> --><img src="x"><div class="x"><div>n</div></div></div>';
+        expect($t->apply($html))->toBe('<div class="uk-grid uk-child-width-1-1 uk-grid-medium uk-grid-stack" uk-grid>'
+            . '<div class="uk-first-column"><p>a<br></p></div><!-- <div> --><img class="uk-first-column uk-grid-margin" src="x">'
+            . '<div class="x uk-first-column uk-grid-margin"><div>n</div></div></div>');
+        expect($t->stats['grid_stack'])->toBe(1);
+        $custom = '<ul class="uk-child-width-1-1" uk-grid="margin: tm-gap; firstColumn: tm-first"><li></li><li></li></ul>';
+        expect((new PreinitLayout())->apply($custom))->toContain('<li class="tm-first"></li><li class="tm-first tm-gap"></li>');
+    });
+
+    it('leaves grids alone when UIkit decides the rows from measured positions', function (string $html) {
+        $t = new PreinitLayout();
+        $t->apply($html);
+        expect($t->stats['grid_stack'])->toBe(0);
+    })->with([
+        'responsive widths' => '<div class="uk-child-width-1-1 uk-child-width-1-2@m" uk-grid><div></div><div></div></div>',
+        'breakpoint suffix only' => '<div class="uk-child-width-1-1@s" uk-grid><div></div><div></div></div>',
+        'item with own width' => '<div class="uk-child-width-1-1" uk-grid><div></div><div class="uk-width-1-2@m"></div></div>',
+        'hidden item' => '<div class="uk-child-width-1-1" uk-grid><div></div><div class="uk-hidden@m"></div></div>',
+        'hidden attribute' => '<div class="uk-child-width-1-1" uk-grid><div></div><div hidden></div></div>',
+        'masonry' => '<div class="uk-child-width-1-1" uk-grid="masonry: true"><div></div><div></div></div>',
+        'parallax' => '<div class="uk-child-width-1-1" uk-grid="parallax: 150"><div></div><div></div></div>',
+        'single item' => '<div class="uk-child-width-1-1" uk-grid><div></div></div>',
+        'not closed in chunk' => '<div class="uk-child-width-1-1" uk-grid><div></div><div>',
+    ]);
+
+    it('accepts item visibility classes that repeat the grid ones (builder columns)', function () {
+        $html = '<div class="uk-grid tm-grid-expand uk-child-width-1-1 uk-visible@s" uk-grid>'
+            . '<div class="uk-grid-item-match uk-width-1-1 uk-visible@s"></div><div class="uk-grid-item-match uk-width-1-1 uk-visible@s"></div></div>';
+        expect((new PreinitLayout())->apply($html))->toContain('uk-visible@s uk-grid-stack"')
+            ->toContain('<div class="uk-grid-item-match uk-width-1-1 uk-visible@s uk-first-column uk-grid-margin"></div></div>');
+        $mixed = '<div class="uk-child-width-1-1 uk-visible@s" uk-grid><div class="uk-visible@s"></div><div class="uk-visible@m"></div></div>';
+        expect((new PreinitLayout())->apply($mixed))->not->toContain('uk-grid-stack');
+    });
+
+    it('nests: a stacked grid inside another grid item keeps its own children', function () {
+        $html = '<div class="uk-child-width-1-1" uk-grid><div><div class="uk-child-width-1-1" uk-grid><span></span><span></span></div></div><div></div></div>';
+        $out = (new PreinitLayout())->apply($html);
+        expect(substr_count($out, 'uk-grid-stack'))->toBe(2);
+        expect($out)->toContain('<span class="uk-first-column"></span><span class="uk-first-column uk-grid-margin"></span>');
+    });
+
     it('sizes slideshow items from ratio and min/max height, defaulting to 16:9', function () {
         $html = '<div uk-slideshow="ratio: 660:882;"><div class="uk-slideshow-items"></div></div>'
             . '<div uk-slideshow="minHeight: 360; maxHeight: 900; autoplay: 1;"><ul class="uk-slideshow-items" style="x:y"></ul></div>'

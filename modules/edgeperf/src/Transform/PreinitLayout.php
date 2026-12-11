@@ -43,12 +43,15 @@ final class PreinitLayout
         return (bool) preg_match('/\suk-height-viewport="[^"]*offset-top:\s*true/i', $html);
     }
 
-    /** @var array{grid: int, slideshow: int, height_viewport: int} */
-    public array $stats = ['grid' => 0, 'slideshow' => 0, 'height_viewport' => 0];
+    /** Elements without a closing tag: they never change the nesting depth. */
+    private const VOID = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'];
+
+    /** @var array{grid: int, grid_stack: int, slideshow: int, height_viewport: int} */
+    public array $stats = ['grid' => 0, 'grid_stack' => 0, 'slideshow' => 0, 'height_viewport' => 0];
 
     public function apply(string $html): string
     {
-        return Html::outsideScripts($html, fn(string $chunk): string => $this->heightViewport($this->slideshow($this->grid($chunk))));
+        return Html::outsideScripts($html, fn(string $chunk): string => $this->heightViewport($this->slideshow($this->stackedGrid($this->grid($chunk)))));
     }
 
     /** UIkit's grid component adds the `uk-grid` class on connect; its gutters depend on it. */
@@ -68,6 +71,128 @@ final class PreinitLayout
 
             return (string) preg_replace('/^<([a-z][a-z0-9-]*)\b/i', '<$1 class="uk-grid"', $tag, 1);
         }, $html);
+    }
+
+    /**
+     * A grid whose items are all full width at every viewport (`uk-child-width-1-1` and nothing
+     * responsive) is always one column. UIkit then adds `uk-grid-stack` to the grid, the first-column
+     * class to every item and the margin class to items 2…n; the theme gives those a top margin, so
+     * without them every item moves down when UIkit runs (measured: 10…110 px on greenfield /match/).
+     * Anything UIkit decides from measured positions is left alone: masonry/parallax grids, items
+     * with their own width, hidden or breakpoint-visible items, and grids not closed inside this chunk.
+     */
+    private function stackedGrid(string $html): string
+    {
+        $offset = 0;
+        while (preg_match('/<[a-z][a-z0-9-]*\b[^>]*\suk-grid(?:="([^"]*)")?(?=[\s>\/])[^>]*>/i', $html, $m, PREG_OFFSET_CAPTURE, $offset)) {
+            $open = $m[0][0];
+            $start = $m[0][1];
+            $offset = $start + strlen($open);
+            $options = Html::ukOptions($m[1][0] ?? '');
+            $marginClass = $options['margin'] ?? 'uk-grid-margin';
+            $firstClass = $options['first-column'] ?? $options['firstcolumn'] ?? 'uk-first-column';
+            $classes = self::classes($open);
+            if (!in_array('uk-child-width-1-1', $classes, true)
+                || preg_grep('/^uk-child-width-(?!1-1$)/', $classes) !== []
+                || in_array('uk-grid-stack', $classes, true)
+                || self::isOn($options['masonry'] ?? 'false') || self::isOn($options['parallax'] ?? '0')
+                || !preg_match('/^[a-z][a-z0-9-]*$/', $marginClass) || !preg_match('/^[a-z][a-z0-9-]*$/', $firstClass)) {
+                continue;
+            }
+            $items = self::childTags($html, $offset);
+            if ($items === null || count($items) < 2) {
+                continue;
+            }
+            // The builder repeats the grid's own visibility class on every column (uk-visible@s on both):
+            // those items show and hide with the grid, so the rows stay predictable. Any other
+            // visibility class on an item changes which items UIkit counts.
+            $gridVisibility = self::visibility($classes);
+            foreach ($items as [$tag]) {
+                $itemClasses = self::classes($tag);
+                if (preg_grep('/^uk-width-(?!1-1$)/', $itemClasses) !== []
+                    || array_diff(self::visibility($itemClasses), $gridVisibility) !== []
+                    || preg_match('/\shidden(?=[\s=>\/])|display\s*:\s*none/i', $tag)) {
+                    continue 2;
+                }
+            }
+            // Rewrite from the last item back, so earlier offsets stay valid; the grid tag comes last.
+            foreach (array_reverse($items, true) as $i => [$tag, $at]) {
+                $html = substr_replace($html, self::addClasses($tag, $i === 0 ? [$firstClass] : [$firstClass, $marginClass]), $at, strlen($tag));
+            }
+            $html = substr_replace($html, self::addClasses($open, ['uk-grid-stack']), $start, strlen($open));
+            $this->stats['grid_stack']++;
+        }
+
+        return $html;
+    }
+
+    /**
+     * Opening tags of the direct children of the element whose opening tag ends at $from, with their
+     * offsets; null when the element does not close inside $html (it spans a script, or is malformed).
+     *
+     * @return list<array{0: string, 1: int}>|null
+     */
+    private static function childTags(string $html, int $from): ?array
+    {
+        $depth = 0;
+        $items = [];
+        $offset = $from;
+        while (preg_match('/<!--.*?-->|<(\/?)([a-z][a-z0-9-]*)\b[^>]*>/is', $html, $t, PREG_OFFSET_CAPTURE, $offset)) {
+            $offset = $t[0][1] + strlen($t[0][0]);
+            if (!isset($t[2])) {
+                continue; // comment
+            }
+            $name = strtolower($t[2][0]);
+            if ($t[1][0] === '/') {
+                if ($depth === 0) {
+                    return $items;
+                }
+                $depth--;
+                continue;
+            }
+            if ($depth === 0) {
+                $items[] = [$t[0][0], $t[0][1]];
+            }
+            if (!in_array($name, self::VOID, true) && !str_ends_with($t[0][0], '/>')) {
+                $depth++;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return list<string> */
+    private static function classes(string $tag): array
+    {
+        return preg_match('/\sclass="([^"]*)"/i', $tag, $c) ? array_values(array_filter(preg_split('/\s+/', $c[1]) ?: [])) : [];
+    }
+
+    /** @param list<string> $add */
+    private static function addClasses(string $tag, array $add): string
+    {
+        $add = array_values(array_diff($add, self::classes($tag)));
+        if ($add === []) {
+            return $tag;
+        }
+        if (preg_match('/\sclass="/i', $tag)) {
+            return (string) preg_replace('/(\sclass="[^"]*)"/i', '$1 ' . implode(' ', $add) . '"', $tag, 1);
+        }
+
+        return (string) preg_replace('/^<([a-z][a-z0-9-]*)\b/i', '<$1 class="' . implode(' ', $add) . '"', $tag, 1);
+    }
+
+    /**
+     * @param list<string> $classes
+     * @return list<string>
+     */
+    private static function visibility(array $classes): array
+    {
+        return array_values(array_filter($classes, static fn(string $c): bool => (bool) preg_match('/^uk-(hidden|visible|invisible)/', $c)));
+    }
+
+    private static function isOn(string $value): bool
+    {
+        return !in_array(strtolower(trim($value)), ['', 'false', '0'], true);
     }
 
     /** A slideshow's height comes from its ratio (default 16:9) and min/max height options. */

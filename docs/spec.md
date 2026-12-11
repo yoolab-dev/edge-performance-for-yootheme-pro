@@ -91,7 +91,10 @@ Every CSS rule switches itself off once UIkit initialises; UIkit's own inline st
   JS optimisation), uninstall.
 - **M2:** Joomla (system plugin; `templates/*/template_bootstrap.php` proved the hook points).
 - **M3:** font handling by measurement (beacon reports font-swap shifts; metric-override fallbacks);
-  desktop LCP hints; `uk-slider`, `uk-height-match`, `uk-margin` wrap rules.
+  desktop LCP hints; `uk-slider`, `uk-height-match`, `uk-margin` wrap rules. Measured 2026-12-11
+  (`perf-lab/results/2026-12-11-m3-remaining-shifts.md`): sliders caused no shift and `uk-height-match` is
+  unused on the lab sites, so both are dropped; static stacked grids (`uk-child-width-1-1`) implemented;
+  next candidate: `uk-margin` wrap on flex lists (viewport-dependent).
 
 ## 7. Open questions
 

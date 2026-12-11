@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Layout pre-initialisation for always-stacked grids (`uk-child-width-1-1`, no responsive widths, no
+  masonry/parallax): the grid and item classes UIkit would add are written on the server, so the items
+  no longer move down when UIkit runs. Lab: Joomla Woolberry /about/stories desktop CLS 0.039 → 0.001
+  (a shift the theme had even without this plugin), Greenfield team page 0.025 → 0.009; no page worse.
+
 ## 0.1.1 — 2026-12-11
 
 - **Licence:** MIT instead of GPL-2.0-or-later. Release 0.1.0 keeps its GPL-2.0-or-later grant.
