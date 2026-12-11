@@ -1,4 +1,4 @@
-/* Edge Performance beacon (GPL-2.0-or-later). Measures what the server asked for in data-needs:
+/* Edge Performance beacon (MIT). Measures what the server asked for in data-needs:
  * "lcp:<vc>" = the LCP image file name, "off:<vc>" = the header offset UIkit computed for
  * uk-height-viewport="offset-top: true", "font:<vc>" = each loaded web font's size/ascent/descent relative to
  * Arial (canvas), for metric-matched fallback fonts. vc = viewport class, m (< 960 px) or d. Sends once per page and

@@ -4,7 +4,7 @@
     <version>{{VERSION}}</version>
     <description>Deferred UIkit without layout shift, LCP-aware image loading and size-matched fallback fonts, learned from real visits, for YOOtheme Pro.</description>
     <creationDate>{{DATE}}</creationDate>
-    <license>GPL-2.0-or-later</license>
+    <license>MIT</license>
     <namespace path="src">Joomla\Plugin\System\EdgePerf</namespace>
     <scriptfile>script.php</scriptfile>
     <install>

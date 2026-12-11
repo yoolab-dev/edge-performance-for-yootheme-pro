@@ -4,7 +4,7 @@
  * Description: Experimental YOOtheme Pro performance tweaks for local benchmarking. Inactive unless the
  *              request carries ?ytperf=<modules>, so the same origin serves the baseline and each variant.
  * Version:     0.0.1-experiment
- * License:     GPL-2.0-or-later
+ * License:     MIT
  *
  * Modules (comma separated, e.g. ?ytperf=defer,preinit):
  *   defer  Add `defer` to YOOtheme's front-end UIkit, UIkit icons, theme.js and custom.js. YOOtheme only

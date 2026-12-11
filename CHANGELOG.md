@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Licence:** MIT instead of GPL-2.0-or-later. Release 0.1.0 keeps its GPL-2.0-or-later grant.
 - Purges held back by the 10-minute throttle are no longer dropped: they are queued and run once the
   window ends (WordPress: one wp-cron event, `edgeperf_purge_pending`; Joomla: the first beacon request
   after the window). The queue keeps at most 200 pages and turns into one full purge beyond that.

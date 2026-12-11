@@ -2,7 +2,7 @@
     "name": "yootheme-edgeperf/edgeperf",
     "description": "Edge Performance for YOOtheme Pro: deferred UIkit without layout shift, and LCP-aware image loading learned from real visits.",
     "type": "project",
-    "license": "GPL-2.0-or-later",
+    "license": "MIT",
     "require": {
         "php": ">=8.1"
     },

@@ -3,7 +3,7 @@
  * Plugin Name: Edge Performance for YOOtheme Pro
  * Description: Deferred UIkit without layout shift, and LCP-aware image loading learned from real visits, for YOOtheme Pro.
  * Version: {{VERSION}}
- * License: GPL-2.0-or-later
+ * License: MIT
  * Text Domain: edgeperf
  * Requires at least: 6.4
  * Requires PHP: 8.1

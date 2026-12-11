@@ -8,7 +8,7 @@
 - **Name:** Edge Performance for YOOtheme Pro (provisional). Code prefix `edgeperf`: namespace `EdgePerf\`,
   REST namespace `edgeperf/v1`, option `edgeperf_profile`, CSS custom property `--edgeperf-offset`.
 - **Package:** own repository `perf-plugin/`, same shape as `dark-mode/`.
-- **Licence:** GPL-2.0-or-later, every feature open source.
+- **Licence:** MIT (0.1.0 was GPL-2.0-or-later), every feature open source.
 - **Target:** YOOtheme Pro 5.0.x. WordPress first, Joomla in M2. 5.1 only once released.
 
 ## 1. The problem

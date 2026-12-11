@@ -1,6 +1,6 @@
 # Edge Performance for YOOtheme Pro
 
-Makes YOOtheme Pro sites paint sooner without breaking their layout. Open source, GPL-2.0-or-later.
+Makes YOOtheme Pro sites paint sooner without breaking their layout. Open source (MIT).
 
 **Status:** 0.1.0 (WordPress and Joomla). Not yet published. Spec: [`docs/spec.md`](docs/spec.md).
 Evidence (lab measurements): [`docs/results/`](docs/results/).
@@ -83,3 +83,12 @@ All commands are pinned to CPU cores 0-7 (`taskset`). Lab e2e: see `perf-lab/`.
 - **FlyingPress** has no API for exclusions: add the keyword `edgeperf` to *Delay JavaScript* exclusions
   and the LCP image file names (shown on the settings screen) to lazy-load exclusions.
 - Other optimisers that defer or delay JS: exclude `uikit*.js`, `theme.js` and `#edgeperf-beacon`.
+
+## License
+
+MIT (GPL-compatible, so it can be combined with WordPress and Joomla); see `LICENSE`. Release 0.1.0
+was published under GPL-2.0-or-later and stays available under it. YOOtheme Pro and UIkit are not
+included; see `NOTICE`.
+
+YOOtheme and YOOtheme Pro are trademarks of YOOtheme GmbH. This project is not affiliated with,
+endorsed by or sponsored by YOOtheme GmbH; the name is used only to say what it works with.
