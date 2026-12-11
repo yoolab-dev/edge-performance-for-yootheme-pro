@@ -18,6 +18,10 @@ the page jump (CLS up to 0.98), because UIkit sizes many components only from JS
 3. **Loads the LCP image first**: `fetchpriority="high"` on the measured LCP, `loading="lazy"` on every
    image after it (removing YOOtheme's own hint when it points at the wrong image).
 
+4. **Stops font swaps from moving text**: while web fonts load, text uses Arial scaled to the web font's
+   measured width and line metrics (`size-adjust`, `ascent-override`), served as a copy of theme.css in
+   `uploads/edgeperf/`. No extra download.
+
 Font preloading exists but is **off by default**: it helped one lab site and hurt another.
 
 ## Requirements
@@ -29,7 +33,7 @@ YOOtheme Pro 5.0.x as the active theme, WordPress 6.4+, PHP 8.1+. Without YOOthe
 Filter `edgeperf_settings` (all optional):
 
 ```php
-add_filter('edgeperf_settings', fn () => ['defer' => true, 'lcp' => true, 'beacon' => true, 'font_preload' => false]);
+add_filter('edgeperf_settings', fn () => ['defer' => true, 'lcp' => true, 'beacon' => true, 'font_fallback' => true, 'font_preload' => false]);
 ```
 
 The learned profile is the option `edgeperf_profile` (not autoloaded). Delete it to re-learn.

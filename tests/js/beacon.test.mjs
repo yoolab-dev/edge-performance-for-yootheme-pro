@@ -7,7 +7,7 @@ import vm from 'node:vm';
 
 const source = readFileSync(new URL('../../modules/edgeperf/assets/beacon.js', import.meta.url), 'utf8');
 
-function run({ width = 412, needs = 'lcp:m', lcpUrl = '/c/hero-1.webp', style = null, stored = false, code = source } = {}) {
+function run({ width = 412, needs = 'lcp:m', lcpUrl = '/c/hero-1.webp', style = null, stored = false, code = source, fonts = null } = {}) {
   const sent = [];
   const timers = [];
   const listeners = {};
@@ -19,6 +19,17 @@ function run({ width = 412, needs = 'lcp:m', lcpUrl = '/c/hero-1.webp', style = 
       currentScript: script,
       readyState: 'complete',
       querySelectorAll: () => (style === null ? [] : [{ getAttribute: () => style }]),
+      fonts: fonts && { forEach: (fn) => fonts.forEach(fn) },
+      createElement: () => ({
+        getContext: () => {
+          const ctx = { font: '' };
+          // Fake metrics: the web font is 60% as wide as Arial and has ascent 90 / descent 30 at 100px.
+          ctx.measureText = () => (ctx.font.includes('Arial')
+            ? { width: 1000, fontBoundingBoxAscent: 91, fontBoundingBoxDescent: 21 }
+            : { width: 600, fontBoundingBoxAscent: 90, fontBoundingBoxDescent: 30 });
+          return ctx;
+        },
+      }),
     },
     window: { innerWidth: width, JSON, PerformanceObserver: true, addEventListener: (t, fn) => { listeners[t] = fn; } },
     navigator: { sendBeacon: (url, blob) => { sent.push({ url, blob }); return true; } },
@@ -82,4 +93,15 @@ test('the inlined (comment-stripped) script still works', async () => {
   const code = tag.replace(/^<script[^>]*>/, '').replace(/<\/script>\s*$/, '');
   assert.ok(!code.includes('/*'), 'comments stripped');
   assert.deepEqual(await body(run({ code }).sent[0]), { v: 1, path: '/news/', vc: 'm', lcp: 'hero-1.webp' });
+});
+
+test('measures loaded web fonts against Arial, skipping unsafe or unloaded faces', async () => {
+  const fonts = [
+    { family: '"Sofia Sans"', weight: 'bold', style: 'normal', status: 'loaded' },
+    { family: 'Sofia Sans', weight: '700', style: 'normal', status: 'loaded' }, // duplicate of the first
+    { family: 'Not Yet', weight: '400', style: 'normal', status: 'unloaded' },
+    { family: 'Evil";}', weight: '400', style: 'normal', status: 'loaded' },
+  ];
+  const { sent } = run({ width: 1440, needs: 'font:d', fonts });
+  assert.deepEqual(await body(sent[0]), { v: 1, path: '/news/', vc: 'd', fonts: [{ f: 'Sofia Sans', w: '700', s: 'normal', sa: 60, a: 150, d: 50 }] });
 });

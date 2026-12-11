@@ -35,6 +35,10 @@ describe('BeaconReport', function () {
         'offset as string' => [['v' => 1, 'path' => '/', 'vc' => 'm', 'off' => '86']],
         'offset too large' => [['v' => 1, 'path' => '/', 'vc' => 'm', 'off' => 401]],
         'empty' => [['v' => 1, 'path' => '/', 'vc' => 'm']],
+        'font with markup' => [['v' => 1, 'path' => '/', 'vc' => 'd', 'fonts' => [['f' => 'A";}body{x', 'w' => '400', 's' => 'normal', 'sa' => 90, 'a' => 100, 'd' => 30]]]],
+        'font size out of range' => [['v' => 1, 'path' => '/', 'vc' => 'd', 'fonts' => [['f' => 'A', 'w' => '400', 's' => 'normal', 'sa' => 900, 'a' => 100, 'd' => 30]]]],
+        'font weight' => [['v' => 1, 'path' => '/', 'vc' => 'd', 'fonts' => [['f' => 'A', 'w' => 'bolder', 's' => 'normal', 'sa' => 90, 'a' => 100, 'd' => 30]]]],
+        'too many fonts' => [['v' => 1, 'path' => '/', 'vc' => 'd', 'fonts' => array_fill(0, 17, ['f' => 'A', 'w' => '400', 's' => 'normal', 'sa' => 90, 'a' => 100, 'd' => 30])]],
     ]);
 });
 
@@ -60,10 +64,21 @@ describe('Profile', function () {
 
     it('asks only for what is missing or stale', function () use ($report) {
         $p = Profile::empty();
-        expect($p->needs('/', true, 0))->toBe(['lcp:m', 'lcp:d', 'off:m', 'off:d']);
+        expect($p->needs('/', true, 0))->toBe(['lcp:m', 'lcp:d', 'font:d', 'off:m', 'off:d']);
         $p->record($report(['lcp' => 'a.webp']), 0);
+        $p->record(BeaconReport::fromArray(['v' => 1, 'path' => '/', 'vc' => 'd', 'fonts' => [['f' => 'A', 'w' => '400', 's' => 'normal', 'sa' => 90, 'a' => 100, 'd' => 30]]]), 0);
         expect($p->needs('/', false, 10))->toBe(['lcp:d']);
-        expect($p->needs('/', false, Profile::STALE_AFTER + 1))->toBe(['lcp:m', 'lcp:d']);
+        expect($p->needs('/', false, Profile::STALE_AFTER + 1))->toBe(['lcp:m', 'lcp:d', 'font:d']);
+    });
+
+    it('keeps median font metrics from desktop reports only', function () {
+        $p = Profile::empty();
+        $font = fn(float $sa) => ['f' => 'Sofia Sans', 'w' => '700', 's' => 'normal', 'sa' => $sa, 'a' => 149.18, 'd' => 49.73];
+        foreach ([60.33, 60.1, 99.0] as $sa) {
+            $p->record(BeaconReport::fromArray(['v' => 1, 'path' => '/', 'vc' => 'd', 'fonts' => [$font($sa)]]), 0);
+        }
+        $p->record(BeaconReport::fromArray(['v' => 1, 'path' => '/', 'vc' => 'm', 'fonts' => [$font(10.0 + 30)]]), 0);
+        expect($p->fonts())->toBe([['family' => 'Sofia Sans', 'weight' => '700', 'style' => 'normal', 'size' => 60.33, 'ascent' => 149.18, 'descent' => 49.73]]);
     });
 
     it('caps the number of pages, dropping the least recently updated', function () {
@@ -81,7 +96,7 @@ describe('Profile', function () {
         $p->record($report(['lcp' => 'a.webp', 'off' => 80]), 5);
         expect(Profile::fromArray($p->toArray())->toArray())->toBe($p->toArray());
         expect(Profile::fromArray(['offsets' => ['m' => ['x', 3]], 'pages' => ['/' => ['m' => ['lcp' => 1]]]])->toArray())
-            ->toBe(['offsets' => ['m' => [3], 'd' => []], 'pages' => []]);
+            ->toBe(['offsets' => ['m' => [3], 'd' => []], 'pages' => [], 'fonts' => []]);
     });
 });
 
@@ -153,7 +168,7 @@ describe('Optimizer', function () {
             ->toContain('<style id="edgeperf-preinit">')
             ->toContain('<div class="uk-grid" uk-grid>')
             ->toContain('id="edgeperf-beacon"')
-            ->toContain('data-needs="lcp:m lcp:d"');
+            ->toContain('data-needs="lcp:m lcp:d font:d"');
     });
 
     it('keeps UIkit render-blocking until the header offset is known for both classes', function () use ($page, $profile) {
@@ -162,7 +177,7 @@ describe('Optimizer', function () {
         $out = $o->process($html, '/', 0);
         expect($out)->not->toContain('defer')->not->toContain('edgeperf-preinit');
         expect($o->report['defer_blocked'])->toBe('header offset not learned yet');
-        expect($out)->toContain('data-needs="lcp:m lcp:d off:m off:d"');
+        expect($out)->toContain('data-needs="lcp:m lcp:d font:d off:m off:d"');
 
         $o = new Optimizer(new Settings(), $profile(['m' => 86, 'd' => 98]), '/b');
         expect($o->process($html, '/', 0))->toContain('--edgeperf-offset:86px')->toContain('--edgeperf-offset:98px')
@@ -170,7 +185,7 @@ describe('Optimizer', function () {
     });
 
     it('applies the learned LCP and stops asking for it', function () use ($page, $profile) {
-        $o = new Optimizer(new Settings(), $profile([], ['m' => 'a.webp', 'd' => '']), '/b');
+        $o = new Optimizer(new Settings(fontFallback: false), $profile([], ['m' => 'a.webp', 'd' => '']), '/b');
         $out = $o->process($page('<img src="/c/a.webp"><img src="/c/b.webp">'), '/', 0);
         expect($out)->toContain('<img fetchpriority="high" loading="eager" src="/c/a.webp">')
             ->toContain('<img loading="lazy" src="/c/b.webp">')

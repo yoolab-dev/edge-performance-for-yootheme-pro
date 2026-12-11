@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use EdgePerf\Html;
 use EdgePerf\Transform\DeferScripts;
+use EdgePerf\Transform\FontFallback;
 use EdgePerf\Transform\FontPreload;
 use EdgePerf\Transform\LcpImages;
 use EdgePerf\Transform\PreinitLayout;
@@ -182,5 +183,55 @@ describe('FontPreload', function () {
             ->toContain('href="/wp-content/themes/yootheme/fonts/b.woff2"')
             ->not->toContain('a-cyr');
         expect(strpos($out, 'a-latin'))->toBeLessThan((int) strpos($out, 'theme.css'));
+    });
+});
+
+describe('FontFallback', function () {
+    $css = '@font-face{font-family:Sofia Sans Extra Condensed;font-weight:700;src:url(../fonts/sofia-700.woff2) format("woff2")}'
+        . "@font-face{font-family:'PT Serif';src:url(../fonts/pt.woff2)}"
+        . 'h1{font-family:Sofia Sans Extra Condensed}.b{font-family:\'PT Serif\',serif;font-weight:700}'
+        . '.c{font-family:Sofia Sans Extra Condensed!important}.d{font-family:Arial}.e{background:url(../images/x.svg)}'
+        . '.f{background:url(data:image/png;base64,AA)}.g{-webkit-font-family:x}';
+    $metrics = [
+        ['family' => 'Sofia Sans Extra Condensed', 'weight' => '700', 'style' => 'normal', 'size' => 60.33, 'ascent' => 149.18, 'descent' => 49.73],
+        ['family' => 'PT Serif', 'weight' => '400', 'style' => 'normal', 'size' => 96.86, 'ascent' => 107.37, 'descent' => 29.94],
+        ['family' => 'Not In Theme', 'weight' => '400', 'style' => 'normal', 'size' => 90.0, 'ascent' => 100.0, 'descent' => 30.0],
+    ];
+
+    it('adds metric-matched fallback faces and stacks, leaving @font-face blocks intact', function () use ($css, $metrics) {
+        $t = new FontFallback();
+        $out = (string) $t->rewrite($css, $metrics, '/wp-content/themes/yootheme/css');
+        expect($t->faces)->toBe(2);
+        expect($out)->toStartWith('@font-face{font-family:"Sofia Sans Extra Condensed Fallback";font-weight:700;font-style:normal;src:local("Arial"),local("Liberation Sans");size-adjust:60.33%;ascent-override:149.18%;descent-override:49.73%;line-gap-override:0%}')
+            ->toContain('@font-face{font-family:Sofia Sans Extra Condensed;font-weight:700;src:url(/wp-content/themes/yootheme/fonts/sofia-700.woff2)')
+            ->toContain('h1{font-family:Sofia Sans Extra Condensed,"Sofia Sans Extra Condensed Fallback"}')
+            ->toContain(".b{font-family:'PT Serif',\"PT Serif Fallback\",serif;")
+            ->toContain('.c{font-family:Sofia Sans Extra Condensed,"Sofia Sans Extra Condensed Fallback"!important}')
+            ->toContain('.d{font-family:Arial}')
+            ->toContain('.e{background:url(/wp-content/themes/yootheme/images/x.svg)}')
+            ->toContain('url(data:image/png;base64,AA)')
+            ->not->toContain('Not In Theme');
+    });
+
+    it('publishes the copy and swaps the stylesheet link', function () use ($css, $metrics) {
+        $html = '<head><link href="http://site.test/wp-content/themes/yootheme/css/theme.css?ver=17" rel="stylesheet"></head>';
+        $published = [];
+        $t = new FontFallback();
+        $out = $t->apply($html, $metrics, fn(string $p): ?string => $p === '/wp-content/themes/yootheme/css/theme.css' ? $css : null, function (string $hash, string $content) use (&$published): string {
+            $published[$hash] = $content;
+
+            return '/up/edgeperf/theme-' . $hash . '.css';
+        });
+        expect($published)->toHaveCount(1);
+        expect(array_key_first($published))->toMatch('/^[0-9a-f]{16}$/');
+        expect($out)->toBe('<head><link href="' . $t->href . '" rel="stylesheet"></head>');
+    });
+
+    it('changes nothing without metrics, or when nothing matches the theme', function () use ($css) {
+        $html = '<link href="/css/theme.css" rel="stylesheet">';
+        $never = fn(): never => throw new RuntimeException('should not publish');
+        expect((new FontFallback())->apply($html, [], fn(): string => $css, $never))->toBe($html);
+        $other = [['family' => 'X', 'weight' => '400', 'style' => 'normal', 'size' => 90.0, 'ascent' => 100.0, 'descent' => 30.0]];
+        expect((new FontFallback())->apply($html, $other, fn(): string => $css, $never))->toBe($html);
     });
 });

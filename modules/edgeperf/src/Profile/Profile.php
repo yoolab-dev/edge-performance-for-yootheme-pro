@@ -20,10 +20,12 @@ final class Profile
     /**
      * @param array<string, list<int>> $offsets viewport class → recent samples (newest last)
      * @param array<string, array<string, array{lcp: string, t: int}>> $pages path → viewport class → entry
+     * @param array<string, array{samples: list<array{float, float, float}>, t: int}> $fonts "family|weight|style" → size/ascent/descent samples
      */
     private function __construct(
         private array $offsets = [],
         private array $pages = [],
+        private array $fonts = [],
     ) {}
 
     public static function empty(): self
@@ -54,10 +56,26 @@ final class Profile
             }
         }
 
-        return new self($offsets, $pages);
+        $fonts = [];
+        foreach (is_array($data['fonts'] ?? null) ? $data['fonts'] : [] as $key => $entry) {
+            if (!is_string($key) || !is_array($entry) || !is_int($entry['t'] ?? null) || !is_array($entry['samples'] ?? null)) {
+                continue;
+            }
+            $samples = [];
+            foreach ($entry['samples'] as $sample) {
+                if (is_array($sample) && count($sample) === 3 && array_is_list($sample)) {
+                    $samples[] = [(float) $sample[0], (float) $sample[1], (float) $sample[2]];
+                }
+            }
+            if ($samples !== []) {
+                $fonts[$key] = ['samples' => $samples, 't' => $entry['t']];
+            }
+        }
+
+        return new self($offsets, $pages, $fonts);
     }
 
-    /** @return array{offsets: array<string, list<int>>, pages: array<string, array<string, array{lcp: string, t: int}>>} */
+    /** @return array{offsets: array<string, list<int>>, pages: array<string, array<string, array{lcp: string, t: int}>>, fonts: array<string, array{samples: list<array{float, float, float}>, t: int}>} */
     public function toArray(): array
     {
         $offsets = [];
@@ -65,7 +83,7 @@ final class Profile
             $offsets[$vc] = $this->offsets[$vc] ?? [];
         }
 
-        return ['offsets' => $offsets, 'pages' => $this->pages];
+        return ['offsets' => $offsets, 'pages' => $this->pages, 'fonts' => $this->fonts];
     }
 
     /** Median of the recent samples, damping a single odd (or forged) report. */
@@ -78,6 +96,28 @@ final class Profile
         sort($samples);
 
         return $samples[intdiv(count($samples), 2)];
+    }
+
+    /**
+     * Median metrics per web-font face, for FontFallback.
+     *
+     * @return list<array{family: string, weight: string, style: string, size: float, ascent: float, descent: float}>
+     */
+    public function fonts(): array
+    {
+        $out = [];
+        foreach ($this->fonts as $key => $entry) {
+            [$family, $weight, $style] = explode('|', $key) + ['', '400', 'normal'];
+            $median = static function (int $i) use ($entry): float {
+                $values = array_column($entry['samples'], $i);
+                sort($values);
+
+                return $values[intdiv(count($values), 2)];
+            };
+            $out[] = ['family' => $family, 'weight' => $weight, 'style' => $style, 'size' => $median(0), 'ascent' => $median(1), 'descent' => $median(2)];
+        }
+
+        return $out;
     }
 
     /** The measured LCP file for a page ('' = not an image), or null when unknown. */
@@ -99,6 +139,10 @@ final class Profile
             if ($entry === null || $now - $entry['t'] > self::STALE_AFTER) {
                 $needs[] = 'lcp:' . $vc;
             }
+        }
+        $newest = $this->fonts === [] ? null : max(array_column($this->fonts, 't'));
+        if ($newest === null || $now - $newest > self::STALE_AFTER) {
+            $needs[] = 'font:d'; // canvas metrics against Arial: trusted from desktop browsers only
         }
         if ($pageUsesOffset) {
             foreach (BeaconReport::VIEWPORTS as $vc) {
@@ -131,6 +175,18 @@ final class Profile
                 $this->pages[$report->path] = $entries;
                 $changed = true;
             }
+        }
+        if ($report->fonts !== [] && $report->viewport === 'd') {
+            foreach ($report->fonts as $f) {
+                $key = $f['family'] . '|' . $f['weight'] . '|' . $f['style'];
+                $samples = $this->fonts[$key]['samples'] ?? [];
+                $samples[] = [round($f['size'], 2), round($f['ascent'], 2), round($f['descent'], 2)];
+                $this->fonts[$key] = ['samples' => array_slice($samples, -self::OFFSET_SAMPLES), 't' => $now];
+            }
+            if (count($this->fonts) > 32) {
+                $this->fonts = array_slice($this->fonts, -32, null, true);
+            }
+            $changed = true;
         }
         if (count($this->pages) > self::MAX_PAGES) {
             $this->pages = array_slice($this->pages, -self::MAX_PAGES, null, true);

@@ -12,7 +12,7 @@ unless you ask otherwise.
 ## Scope notes
 
 - **Public endpoint:** `POST /wp-json/edgeperf/v1/beacon` accepts anonymous reports, because pages are
-  cached and visitors are anonymous. Bodies over 2 KB are rejected; every field is validated against an
+  cached and visitors are anonymous. Bodies over 4 KB are rejected; every field is validated against an
   allowlist (viewport class `m|d`, image file name pattern, offset 0–400, path starting with `/`, ≤ 200
   characters, no markup characters). At most 60 reports per minute are stored site-wide.
 - **No user data:** no cookies, no IP addresses, no user agents are stored or logged. The beacon uses

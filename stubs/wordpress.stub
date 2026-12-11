@@ -32,3 +32,7 @@ class WP_REST_Response
     /** @param array<string, mixed> $headers */
     public function __construct(mixed $data = null, int $status = 200, array $headers = []) {}
 }
+
+/** @return array{path: string, url: string, subdir: string, basedir: string, baseurl: string, error: string|false} */
+function wp_upload_dir(?string $time = null, bool $create_dir = true, bool $refresh_cache = false): array {}
+function wp_mkdir_p(string $target): bool {}

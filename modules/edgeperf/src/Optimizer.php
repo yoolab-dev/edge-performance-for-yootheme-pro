@@ -6,6 +6,7 @@ namespace EdgePerf;
 
 use EdgePerf\Profile\Profile;
 use EdgePerf\Transform\DeferScripts;
+use EdgePerf\Transform\FontFallback;
 use EdgePerf\Transform\FontPreload;
 use EdgePerf\Transform\LcpImages;
 use EdgePerf\Transform\PreinitLayout;
@@ -22,14 +23,22 @@ final class Optimizer
     /** @var (\Closure(string): ?string)|null stylesheet URL path → contents (font preload only) */
     private readonly ?\Closure $readCss;
 
-    /** @param (callable(string): ?string)|null $readCss */
+    /** @var (\Closure(string, string): ?string)|null (content hash, css) → public URL of a published stylesheet */
+    private readonly ?\Closure $publish;
+
+    /**
+     * @param (callable(string): ?string)|null $readCss
+     * @param (callable(string, string): ?string)|null $publish
+     */
     public function __construct(
         private readonly Settings $settings,
         private readonly Profile $profile,
         private readonly string $beaconEndpoint,
         ?callable $readCss = null,
+        ?callable $publish = null,
     ) {
         $this->readCss = $readCss === null ? null : \Closure::fromCallable($readCss);
+        $this->publish = $publish === null ? null : \Closure::fromCallable($publish);
     }
 
     public function process(string $html, string $path, int $now): string
@@ -58,6 +67,12 @@ final class Optimizer
             $this->report['lazied'] = $lcp->lazied;
         }
 
+        if ($this->settings->fontFallback && $this->readCss !== null && $this->publish !== null) {
+            $fallback = new FontFallback();
+            $html = $fallback->apply($html, $this->profile->fonts(), $this->readCss, $this->publish);
+            $this->report['font_fallback'] = $fallback->faces;
+        }
+
         if ($this->settings->fontPreload && $this->readCss !== null) {
             $fonts = new FontPreload();
             $html = $fonts->apply($html, $this->readCss);
@@ -65,6 +80,9 @@ final class Optimizer
         }
 
         $needs = $this->settings->beacon ? $this->profile->needs($path, $usesOffset, $now) : [];
+        if (!$this->settings->fontFallback) {
+            $needs = array_values(array_filter($needs, static fn(string $n): bool => !str_starts_with($n, 'font:')));
+        }
         if ($needs !== []) {
             $html = Html::beforeBodyEnd($html, Beacon::tag($this->beaconEndpoint, $needs));
             $this->report['beacon'] = $needs;

@@ -14,8 +14,8 @@ final class Plugin
 {
     public const REST_NAMESPACE = 'edgeperf/v1';
 
-    /** Larger bodies are rejected before parsing; a real report is ~150 bytes. */
-    private const MAX_BODY = 2048;
+    /** Larger bodies are rejected before parsing; a report is ~150 bytes, ~2 KB with 16 font faces. */
+    private const MAX_BODY = 4096;
 
     public function __construct(
         private readonly OptionStore $store = new OptionStore(),
@@ -51,6 +51,7 @@ final class Plugin
                 $this->store->load(),
                 rest_url(self::REST_NAMESPACE . '/beacon'),
                 $this->cssReader(),
+                $this->cssPublisher(),
             );
             $out = $optimizer->process($html, $path === '' ? '/' : $path, time());
             if (defined('WP_DEBUG') && WP_DEBUG) {
@@ -95,6 +96,41 @@ final class Plugin
         return !is_admin() && !wp_doing_ajax() && !wp_is_json_request() && !is_feed() && !is_robots()
             && !is_customize_preview() && !(defined('REST_REQUEST') && REST_REQUEST)
             && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET';
+    }
+
+    /**
+     * Publishes a generated stylesheet as uploads/edgeperf/theme-<hash>.css (content-addressed: a changed
+     * profile or theme style gives a new file, so page caches and browsers never see a stale mix).
+     */
+    private function cssPublisher(): \Closure
+    {
+        return static function (string $hash, string $css): ?string {
+            if (!preg_match('/^[0-9a-f]{16}$/', $hash)) {
+                return null;
+            }
+            $uploads = wp_upload_dir(null, false);
+            if ($uploads['error'] !== false) {
+                return null;
+            }
+            $dir = $uploads['basedir'] . '/edgeperf';
+            $file = $dir . '/theme-' . $hash . '.css';
+            if (!is_file($file)) {
+                if (!wp_mkdir_p($dir)) {
+                    return null;
+                }
+                $tmp = $file . '.' . bin2hex(random_bytes(4)) . '.tmp';
+                if (file_put_contents($tmp, $css) === false || !rename($tmp, $file)) {
+                    // Temp name is built above from a hash and random bytes, never from request input.
+                    @unlink($tmp); // nosemgrep
+                    Log::event('fonts.publish_failed', []);
+
+                    return null;
+                }
+                Log::event('fonts.published', ['file' => basename($file)]);
+            }
+
+            return $uploads['baseurl'] . '/edgeperf/theme-' . $hash . '.css';
+        };
     }
 
     /** Reads a stylesheet by URL path, only inside the WordPress root and only *.css (font preload). */

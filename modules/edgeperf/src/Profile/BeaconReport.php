@@ -20,6 +20,8 @@ final class BeaconReport
         public readonly string $viewport,
         public readonly ?string $lcp,
         public readonly ?int $offset,
+        /** @var list<array{family: string, weight: string, style: string, size: float, ascent: float, descent: float}> */
+        public readonly array $fonts = [],
     ) {}
 
     /** @throws InvalidReport */
@@ -44,10 +46,43 @@ final class BeaconReport
         if ($offset !== null && (!is_int($offset) || $offset < 0 || $offset > 400)) {
             throw new InvalidReport('invalid offset');
         }
-        if ($lcp === null && $offset === null) {
+        $fonts = self::fonts($data['fonts'] ?? []);
+        if ($lcp === null && $offset === null && $fonts === []) {
             throw new InvalidReport('empty report');
         }
 
-        return new self($path, $viewport, $lcp, $offset);
+        return new self($path, $viewport, $lcp, $offset, $fonts);
+    }
+
+    /**
+     * Web-font metrics relative to Arial, measured with canvas (see FontFallback). Family names are
+     * restricted to a safe character set; they are later matched against theme.css's own @font-face list.
+     *
+     * @return list<array{family: string, weight: string, style: string, size: float, ascent: float, descent: float}>
+     */
+    private static function fonts(mixed $fonts): array
+    {
+        if (!is_array($fonts) || count($fonts) > 16 || !array_is_list($fonts)) {
+            throw new InvalidReport('invalid fonts');
+        }
+        $out = [];
+        foreach ($fonts as $f) {
+            $ok = is_array($f)
+                && is_string($f['f'] ?? null) && preg_match('/^[A-Za-z0-9 _-]{1,60}$/', $f['f'])
+                && is_string($f['w'] ?? null) && preg_match('/^[1-9]00$/', $f['w'])
+                && in_array($f['s'] ?? null, ['normal', 'italic'], true)
+                && self::between($f['sa'] ?? null, 30, 300) && self::between($f['a'] ?? null, 0, 300) && self::between($f['d'] ?? null, 0, 150);
+            if (!$ok) {
+                throw new InvalidReport('invalid font entry');
+            }
+            $out[] = ['family' => $f['f'], 'weight' => $f['w'], 'style' => $f['s'], 'size' => (float) $f['sa'], 'ascent' => (float) $f['a'], 'descent' => (float) $f['d']];
+        }
+
+        return $out;
+    }
+
+    private static function between(mixed $value, int $min, int $max): bool
+    {
+        return (is_int($value) || is_float($value)) && $value >= $min && $value <= $max;
     }
 }
