@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 — unreleased (WordPress and Joomla)
+## 0.1.0 — 2026-12-11 (WordPress and Joomla)
 
 - Deferred UIkit/theme scripts with server-side pre-initialisation of UIkit geometry.
 - Beacon that learns the LCP image and the header offset per viewport class; public, validated REST

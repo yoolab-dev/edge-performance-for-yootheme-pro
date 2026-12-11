@@ -2,8 +2,8 @@
 
 Makes YOOtheme Pro sites paint sooner without breaking their layout. Open source, GPL-2.0-or-later.
 
-**Status:** WordPress and Joomla (M0–M3), not released. Spec: [`../docs/specs/edge-performance.md`](../docs/specs/edge-performance.md).
-Evidence: [`../perf-lab/results/`](../perf-lab/results/).
+**Status:** 0.1.0 (WordPress and Joomla). Not yet published. Spec: [`docs/spec.md`](docs/spec.md).
+Evidence (lab measurements): [`docs/results/`](docs/results/).
 
 ## What it does
 
