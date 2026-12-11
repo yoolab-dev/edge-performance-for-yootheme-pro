@@ -134,10 +134,28 @@ describe('Recorder', function () {
         $store = new MemoryStore();
         $recorder = new Recorder($store, new FixedBudget(2));
         $payload = ['v' => 1, 'path' => '/', 'vc' => 'm', 'lcp' => 'a.webp'];
-        expect($recorder->record($payload, 0))->toBe('stored');
-        expect($recorder->record($payload, 1))->toBe('unchanged');
-        expect($recorder->record($payload, 2))->toBe('over budget');
+        expect($recorder->record($payload, 0)->status)->toBe('stored');
+        expect($recorder->record($payload, 1)->status)->toBe('unchanged');
+        expect($recorder->record($payload, 2)->status)->toBe('over budget');
         expect($store->saves)->toBe(1);
+    });
+
+    it('says which cached pages a report made stale', function () {
+        $recorder = new Recorder(new MemoryStore(), new FixedBudget(20));
+        $lcp = $recorder->record(['v' => 1, 'path' => '/a', 'vc' => 'm', 'lcp' => 'a.webp'], 0);
+        expect([$lcp->purgeAll, $lcp->purgePath])->toBe([false, '/a']);
+
+        $first = $recorder->record(['v' => 1, 'path' => '/a', 'vc' => 'm', 'off' => 80], 0);
+        expect($first->purgeAll)->toBeTrue();
+        $recorder->record(['v' => 1, 'path' => '/a', 'vc' => 'm', 'off' => 80], 0);
+        $third = $recorder->record(['v' => 1, 'path' => '/a', 'vc' => 'm', 'off' => 80], 0);
+        expect($third->purgeAll)->toBeTrue(); // enough samples: cached pages must stop asking
+        $fourth = $recorder->record(['v' => 1, 'path' => '/a', 'vc' => 'm', 'off' => 80], 0);
+        expect([$fourth->status, $fourth->purgeAll, $fourth->purgePath])->toBe(['stored', false, null]);
+
+        $font = fn(float $sa) => ['v' => 1, 'path' => '/a', 'vc' => 'd', 'fonts' => [['f' => 'A', 'w' => '400', 's' => 'normal', 'sa' => $sa, 'a' => 100, 'd' => 30]]];
+        expect($recorder->record($font(90.0), 0)->purgeAll)->toBeTrue();
+        expect($recorder->record($font(90.2), 0)->purgeAll)->toBeFalse(); // sub-percent jitter
     });
 
     it('validates before spending budget', function () {
@@ -164,7 +182,7 @@ describe('Optimizer', function () {
     it('defers and pre-initialises a page without offset-dependent heights', function () use ($page, $profile) {
         $o = new Optimizer(new Settings(), $profile(), '/wp-json/edgeperf/v1/beacon');
         $out = $o->process($page('<div uk-grid></div>'), '/', 0);
-        expect($out)->toContain('<script defer src="/t/uikit.min.js">')
+        expect($out)->toContain('<script defer data-edgeperf data-no-defer="1" data-no-optimize="1" data-cfasync="false" src="/t/uikit.min.js">')
             ->toContain('<style id="edgeperf-preinit">')
             ->toContain('<div class="uk-grid" uk-grid>')
             ->toContain('id="edgeperf-beacon"')
@@ -175,7 +193,7 @@ describe('Optimizer', function () {
         $html = $page('<div uk-height-viewport="offset-top: true;"></div>');
         $o = new Optimizer(new Settings(), $profile(['m' => 86]), '/b');
         $out = $o->process($html, '/', 0);
-        expect($out)->not->toContain('defer')->not->toContain('edgeperf-preinit');
+        expect($out)->not->toContain('<script defer')->not->toContain('edgeperf-preinit');
         expect($o->report['defer_blocked'])->toBe('header offset not learned yet');
         expect($out)->toContain('data-needs="lcp:m lcp:d font:d off:m off:d"');
 
@@ -187,7 +205,7 @@ describe('Optimizer', function () {
     it('applies the learned LCP and stops asking for it', function () use ($page, $profile) {
         $o = new Optimizer(new Settings(fontFallback: false), $profile([], ['m' => 'a.webp', 'd' => '']), '/b');
         $out = $o->process($page('<img src="/c/a.webp"><img src="/c/b.webp">'), '/', 0);
-        expect($out)->toContain('<img fetchpriority="high" loading="eager" src="/c/a.webp">')
+        expect($out)->toContain('<img fetchpriority="high" loading="eager" data-no-lazy="1" src="/c/a.webp">')
             ->toContain('<img loading="lazy" src="/c/b.webp">')
             ->not->toContain('edgeperf-beacon');
     });

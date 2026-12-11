@@ -8,6 +8,13 @@ namespace EdgePerf;
 final class Html
 {
     /**
+     * Marks a script as ours so cache plugins' optimisers leave it alone: LiteSpeed Cache skips
+     * data-no-defer / data-no-optimize="1", Cloudflare Rocket Loader skips data-cfasync="false",
+     * WP Rocket's delay JS is told to skip "data-edgeperf" (filter), FlyingPress by keyword "edgeperf".
+     */
+    public const KEEP_SCRIPT = ' data-edgeperf data-no-defer="1" data-no-optimize="1" data-cfasync="false"';
+
+    /**
      * Applies $fn to the HTML outside <script>…</script> blocks only. Plugins embed markup in JS strings
      * (WooCommerce's variation gallery holds `<img width=\"600\" …>`); rewriting it breaks the script.
      *

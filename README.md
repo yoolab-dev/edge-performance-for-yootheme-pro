@@ -28,15 +28,21 @@ Font preloading exists but is **off by default**: it helped one lab site and hur
 
 YOOtheme Pro 5.0.x as the active theme, WordPress 6.4+, PHP 8.1+. Without YOOtheme Pro the plugin is inert.
 
-## Settings (M0)
+## Settings
 
-Filter `edgeperf_settings` (all optional):
+**Settings → Edge Performance** (administrators only): the feature switches, what has been learned
+(header offsets, font metrics, LCP image per page) and **Reset learned data**. Saving or resetting purges
+the page cache.
+
+The filter `edgeperf_settings` receives the saved values and wins over them (for code-managed sites):
 
 ```php
-add_filter('edgeperf_settings', fn () => ['defer' => true, 'lcp' => true, 'beacon' => true, 'font_fallback' => true, 'font_preload' => false]);
+add_filter('edgeperf_settings', fn (array $v) => ['font_preload' => false] + $v);
 ```
 
-The learned profile is the option `edgeperf_profile` (not autoloaded). Delete it to re-learn.
+Stored data: options `edgeperf_profile` (not autoloaded) and `edgeperf_settings`, published stylesheets
+in `uploads/edgeperf/` (deleted after 30 days unused, by a daily wp-cron task). Uninstalling the plugin
+removes all of it.
 
 ## Development
 
@@ -50,7 +56,12 @@ All commands are pinned to CPU cores 0-7 (`taskset`). Lab e2e: see `perf-lab/`.
 
 ## Compatibility notes
 
-- Page caches store the optimised HTML. Until M1 adds purge integration, clear the page cache after the
-  profile changes (first days of learning).
-- If another optimiser also defers or delays JS, exclude `uikit*.js`, `theme.js` and the inline
-  `#edgeperf-beacon` script from it.
+- **Page caches (LiteSpeed Cache, FlyingPress, WP Rocket):** detected automatically. When a visit teaches
+  something new, the affected cached page is purged (its LCP image), or every page (header offset, font
+  metrics; at most once per 10 minutes). Other page caches: clear them after the first days of learning.
+- **Their JS optimisers:** our scripts carry `data-edgeperf data-no-defer="1" data-no-optimize="1"
+  data-cfasync="false"`, which LiteSpeed Cache and Cloudflare Rocket Loader honour; WP Rocket's delay JS
+  is told to skip `data-edgeperf`; the LCP image carries `data-no-lazy="1"` (LiteSpeed, WP Rocket).
+- **FlyingPress** has no API for exclusions: add the keyword `edgeperf` to *Delay JavaScript* exclusions
+  and the LCP image file names (shown on the settings screen) to lazy-load exclusions.
+- Other optimisers that defer or delay JS: exclude `uikit*.js`, `theme.js` and `#edgeperf-beacon`.

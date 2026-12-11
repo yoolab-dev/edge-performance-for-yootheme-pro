@@ -36,3 +36,27 @@ class WP_REST_Response
 /** @return array{path: string, url: string, subdir: string, basedir: string, baseurl: string, error: string|false} */
 function wp_upload_dir(?string $time = null, bool $create_dir = true, bool $refresh_cache = false): array {}
 function wp_mkdir_p(string $target): bool {}
+function add_filter(string $hook_name, callable $callback, int $priority = 10, int $accepted_args = 1): true {}
+function has_filter(string $hook_name, callable|false $callback = false): bool|int {}
+function do_action(string $hook_name, mixed ...$arg): void {}
+function home_url(string $path = '', ?string $scheme = null): string {}
+function admin_url(string $path = '', string $scheme = 'admin'): string {}
+/** @param array<mixed> $args */
+function wp_next_scheduled(string $hook, array $args = []): int|false {}
+/** @param array<mixed> $args */
+function wp_schedule_single_event(int $timestamp, string $hook, array $args = [], bool $wp_error = false): bool {}
+/** @param array<mixed> $args */
+function wp_schedule_event(int $timestamp, string $recurrence, string $hook, array $args = [], bool $wp_error = false): bool {}
+function add_options_page(string $page_title, string $menu_title, string $capability, string $menu_slug, callable $callback = null, ?int $position = null): string|false {}
+function current_user_can(string $capability, mixed ...$args): bool {}
+function check_admin_referer(string $action = '-1', string $query_arg = '_wpnonce'): int|false {}
+function wp_nonce_field(string $action = '-1', string $name = '_wpnonce', bool $referer = true, bool $display = true): string {}
+function submit_button(?string $text = null, string $type = 'primary', string $name = 'submit', bool $wrap = true, mixed $other_attributes = null): void {}
+function delete_option(string $option): bool {}
+function esc_html(string $text): string {}
+function esc_attr(string $text): string {}
+function esc_url(string $url): string {}
+function esc_js(string $text): string {}
+/** @param array<string, mixed> $args */
+function wp_die(string $message = '', string $title = '', array $args = []): never {}
+function wp_safe_redirect(string $location, int $status = 302, string $x_redirect_by = 'WordPress'): bool {}

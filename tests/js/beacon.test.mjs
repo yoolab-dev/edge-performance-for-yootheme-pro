@@ -86,7 +86,7 @@ test('sends at most once (timer and pagehide)', () => {
 });
 
 test('the inlined (comment-stripped) script still works', async () => {
-  const tag = execFileSync('php', ['-r', 'require "modules/edgeperf/src/Beacon.php"; echo EdgePerf\\Beacon::tag("/e", ["lcp:m"]);'], {
+  const tag = execFileSync('php', ['-r', 'require "vendor/autoload.php"; echo EdgePerf\\Beacon::tag("/e", ["lcp:m"]);'], {
     cwd: new URL('../..', import.meta.url).pathname,
     encoding: 'utf8',
   });

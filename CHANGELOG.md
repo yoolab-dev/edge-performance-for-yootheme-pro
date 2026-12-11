@@ -9,3 +9,9 @@
 - Metric-matched fallback fonts (size-adjust / ascent / descent measured by the beacon on desktop),
   published as a content-addressed copy of theme.css; removes font-swap layout shift (on by default).
 - Optional font preload (off by default).
+- Settings screen (switches, learned data, reset); settings saved in an option, `edgeperf_settings`
+  filter still wins.
+- Page-cache integration: LiteSpeed Cache, FlyingPress and WP Rocket are purged per page when its LCP
+  changes, and fully (throttled to once per 10 min) when offsets or font metrics change; our scripts and
+  the LCP image are marked so their optimisers leave them alone.
+- Daily cleanup of unused published stylesheets; uninstall removes all stored data.

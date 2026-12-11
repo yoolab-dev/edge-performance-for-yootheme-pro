@@ -18,7 +18,7 @@ final class Beacon
             (string) file_get_contents(dirname(__DIR__) . '/assets/beacon.js'),
         ));
 
-        return '<script id="edgeperf-beacon" data-endpoint="' . htmlspecialchars($endpoint, ENT_QUOTES)
+        return '<script id="edgeperf-beacon"' . Html::KEEP_SCRIPT . ' data-endpoint="' . htmlspecialchars($endpoint, ENT_QUOTES)
             . '" data-needs="' . htmlspecialchars(implode(' ', $needs), ENT_QUOTES) . '">' . $script . "</script>\n";
     }
 }

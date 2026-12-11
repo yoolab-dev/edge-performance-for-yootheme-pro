@@ -13,22 +13,30 @@ final class Recorder
     ) {}
 
     /**
-     * @return 'stored'|'unchanged'|'over budget'
+     * Cached pages keep the HTML they were built with (hints, beacon needs), so the result says which of
+     * them a stored report made stale: all pages (offsets, fonts) or only the reported one (its LCP).
      *
      * @throws InvalidReport
      */
-    public function record(mixed $payload, int $now): string
+    public function record(mixed $payload, int $now): RecordResult
     {
         $report = BeaconReport::fromArray($payload);
         if (!$this->budget->take()) {
-            return 'over budget';
+            return new RecordResult('over budget');
         }
         $profile = $this->store->load();
+        $site = $profile->siteFingerprint();
+        $page = $profile->pageFingerprint($report->path);
         if (!$profile->record($report, $now)) {
-            return 'unchanged';
+            return new RecordResult('unchanged');
         }
         $this->store->save($profile);
+        $purgeAll = $profile->siteFingerprint() !== $site;
 
-        return 'stored';
+        return new RecordResult(
+            'stored',
+            $purgeAll,
+            !$purgeAll && $profile->pageFingerprint($report->path) !== $page ? $report->path : null,
+        );
     }
 }

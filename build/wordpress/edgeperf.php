@@ -11,6 +11,12 @@
 
 defined('ABSPATH') || exit();
 
+// Scheduled events are re-created on the next load; uninstall.php removes the stored data.
+register_deactivation_hook(__FILE__, function () {
+    wp_clear_scheduled_hook('edgeperf_cleanup');
+    wp_clear_scheduled_hook('edgeperf_purge_all');
+});
+
 // Based on the YOOtheme Starter Plugin entry file (MIT, see NOTICE).
 add_action('after_setup_theme', function () {
     // YOOtheme Pro is not the active theme: stay inert.

@@ -20,5 +20,8 @@ unless you ask otherwise.
 - **Poisoning:** forged reports can at worst change where lazy-loading starts or the first-paint header
   offset (damped by a median of 5; UIkit rewrites the same inline style on init). They cannot inject
   markup: stored values are validated and escaped on output.
+- **Cache purges:** a stored report can purge one cached page, or all pages at most once per 10 minutes,
+  so forged reports cannot turn the cache off.
+- **Admin actions** (save, reset) require `manage_options` and a nonce.
 - **HTML rewriting:** only on front-end GET requests; never in admin, AJAX, REST, feeds or the YOOtheme
   customizer; `<script>` blocks are never modified.

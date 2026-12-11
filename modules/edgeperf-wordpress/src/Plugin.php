@@ -9,7 +9,7 @@ use EdgePerf\Profile\InvalidReport;
 use EdgePerf\Profile\Recorder;
 use EdgePerf\Settings;
 
-/** WordPress wiring: output buffer on front-end pages, the beacon REST route, settings via filter. */
+/** WordPress wiring: output buffer on front-end pages, the beacon REST route, admin screen, cache plugins. */
 final class Plugin
 {
     public const REST_NAMESPACE = 'edgeperf/v1';
@@ -19,22 +19,30 @@ final class Plugin
 
     public function __construct(
         private readonly OptionStore $store = new OptionStore(),
+        private readonly SettingsStore $saved = new SettingsStore(),
+        private readonly CachePlugins $cache = new CachePlugins(),
     ) {}
 
     public function register(): void
     {
         add_action('rest_api_init', [$this, 'registerRoute']);
         add_action('template_redirect', [$this, 'startBuffer'], PHP_INT_MAX);
+        $this->cache->register();
+        (new Housekeeping())->register();
+        if (is_admin()) {
+            (new Admin($this->saved, $this->store, $this->cache, $this->settings(...)))->register();
+        }
     }
 
     public function settings(): Settings
     {
         /**
-         * Filters the feature switches: defer, lcp, beacon (bool, default true), font_preload (default false).
+         * Filters the feature switches (saved from Settings → Edge Performance): defer, lcp, beacon,
+         * font_fallback (bool, default true), font_preload (default false). The filter wins.
          *
          * @param array<string, bool> $values
          */
-        $values = apply_filters('edgeperf_settings', []);
+        $values = apply_filters('edgeperf_settings', $this->saved->load());
 
         return Settings::fromArray(is_array($values) ? $values : []);
     }
@@ -84,11 +92,16 @@ final class Plugin
         } catch (InvalidReport $e) {
             return new \WP_REST_Response(['error' => $e->getMessage()], 400);
         }
-        if ($result === 'stored') {
-            Log::event('profile.updated', []);
+        if ($result->status === 'stored') {
+            Log::event('profile.updated', ['purge' => $result->purgeAll ? 'all' : ($result->purgePath === null ? 'none' : 'page')]);
+            if ($result->purgeAll) {
+                $this->cache->purgeAll();
+            } elseif ($result->purgePath !== null) {
+                $this->cache->purgePaths([$result->purgePath]);
+            }
         }
 
-        return new \WP_REST_Response(null, $result === 'over budget' ? 429 : 204);
+        return new \WP_REST_Response(null, $result->status === 'over budget' ? 429 : 204);
     }
 
     private function eligible(): bool
@@ -127,6 +140,8 @@ final class Plugin
                     return null;
                 }
                 Log::event('fonts.published', ['file' => basename($file)]);
+            } elseif (time() - (int) filemtime($file) > 86400) {
+                touch($file); // still in use: keeps Housekeeping from deleting it
             }
 
             return $uploads['baseurl'] . '/edgeperf/theme-' . $hash . '.css';

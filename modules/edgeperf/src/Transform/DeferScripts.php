@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace EdgePerf\Transform;
 
+use EdgePerf\Html;
+
 /**
  * Defers YOOtheme's front-end UIkit, UIkit icons, theme.js and custom.js. YOOtheme defers them only inside
  * the customizer; the public site gets render-blocking tags.
@@ -51,6 +53,6 @@ final class DeferScripts
         }
         $this->deferred++;
 
-        return (string) preg_replace('/^<script\b/i', '<script defer', $tag, 1);
+        return (string) preg_replace('/^<script\b/i', '<script defer' . Html::KEEP_SCRIPT, $tag, 1);
     }
 }

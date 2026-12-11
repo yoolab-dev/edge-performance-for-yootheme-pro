@@ -96,8 +96,8 @@ describe('DeferScripts', function () {
         $out = $t->apply($html);
         expect($t->deferred)->toBe(3);
         expect($out)->toContain('<script src="/j/jquery.min.js"></script>')
-            ->toContain('<script defer src="/t/uikit/dist/js/uikit.min.js?5.0.57"></script>')
-            ->toContain('<script defer src="/t/js/theme.js?5.0.57"></script>');
+            ->toContain('<script defer data-edgeperf data-no-defer="1" data-no-optimize="1" data-cfasync="false" src="/t/uikit/dist/js/uikit.min.js?5.0.57"></script>')
+            ->toContain('<script defer data-edgeperf data-no-defer="1" data-no-optimize="1" data-cfasync="false" src="/t/js/theme.js?5.0.57"></script>');
     });
 
     it('moves the deferred tags before an earlier module script (Joomla newsletter/search)', function () {
@@ -106,7 +106,7 @@ describe('DeferScripts', function () {
         $t = new DeferScripts();
         $out = $t->apply($html);
         expect($t->reordered)->toBeTrue();
-        expect($out)->toBe('<script defer src="/u/uikit.min.js"></script><script defer src="/u/theme.js"></script>'
+        expect($out)->toBe('<script defer data-edgeperf data-no-defer="1" data-no-optimize="1" data-cfasync="false" src="/u/uikit.min.js"></script><script defer data-edgeperf data-no-defer="1" data-no-optimize="1" data-cfasync="false" src="/u/theme.js"></script>'
             . '<script src="/a/newsletter.js" type="module"></script><script src="/c/core.min.js"></script>');
     });
 
@@ -131,7 +131,7 @@ describe('LcpImages', function () {
         expect($t->hinted)->toBeTrue();
         expect($t->yoothemeHintsDropped)->toBe(1);
         expect($out)->toContain('<img src="/c/hero-1.webp">')
-            ->toContain('<img fetchpriority="high" loading="eager" src="/c/lcp.jpg">')
+            ->toContain('<img fetchpriority="high" loading="eager" data-no-lazy="1" src="/c/lcp.jpg">')
             ->toContain('<img loading="lazy" src="/c/below-1.webp">')
             ->toContain('<img loading="lazy" src="/c/below-2.webp">')
             ->toContain('"<img src=\"/c/in-script.webp\">"');

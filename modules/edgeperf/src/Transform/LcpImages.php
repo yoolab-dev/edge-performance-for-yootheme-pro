@@ -113,7 +113,7 @@ final class LcpImages
         $tag = $target['tag'];
         if (preg_match('/^<img\b/i', $tag)) {
             $new = (string) preg_replace('/\s(?:loading|fetchpriority)="[^"]*"/i', '', $tag);
-            $new = (string) preg_replace('/^<img\b/i', '<img fetchpriority="high" loading="eager"', $new, 1);
+            $new = (string) preg_replace('/^<img\b/i', '<img fetchpriority="high" loading="eager" data-no-lazy="1"', $new, 1);
             $this->hinted = true;
 
             return substr_replace($html, $new, $target['start'], strlen($tag));

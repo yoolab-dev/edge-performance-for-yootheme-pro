@@ -120,6 +120,41 @@ final class Profile
         return $out;
     }
 
+    /**
+     * Everything learned that shapes every page: header offsets (and whether enough samples exist to stop
+     * asking) and font metrics rounded to whole percent. A change means every cached page is stale.
+     */
+    public function siteFingerprint(): string
+    {
+        $parts = [];
+        foreach (BeaconReport::VIEWPORTS as $vc) {
+            $parts[] = ($this->offset($vc) ?? '-') . '/' . min(count($this->offsets[$vc] ?? []), 3);
+        }
+        $fonts = array_map(
+            static fn(array $f): string => sprintf('%s|%s|%s|%d|%d|%d', $f['family'], $f['weight'], $f['style'], round($f['size']), round($f['ascent']), round($f['descent'])),
+            $this->fonts(),
+        );
+        sort($fonts);
+
+        return implode(';', [...$parts, ...$fonts]);
+    }
+
+    /** What was learned for one page: a change means that page's cached copy is stale. */
+    public function pageFingerprint(string $path): string
+    {
+        return implode('/', array_map(fn(string $vc): string => $this->lcp($path, $vc) ?? '-', BeaconReport::VIEWPORTS));
+    }
+
+    /**
+     * Learned pages, most recently changed first, for the admin screen.
+     *
+     * @return array<string, array<string, array{lcp: string, t: int}>>
+     */
+    public function pages(): array
+    {
+        return array_reverse($this->pages, true);
+    }
+
     /** The measured LCP file for a page ('' = not an image), or null when unknown. */
     public function lcp(string $path, string $viewport): ?string
     {
