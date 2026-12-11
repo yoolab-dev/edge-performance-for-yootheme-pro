@@ -2,7 +2,7 @@
 
 Makes YOOtheme Pro sites paint sooner without breaking their layout. Open source, GPL-2.0-or-later.
 
-**Status:** M0 (WordPress), not released. Spec: [`../docs/specs/edge-performance.md`](../docs/specs/edge-performance.md).
+**Status:** WordPress and Joomla (M0–M3), not released. Spec: [`../docs/specs/edge-performance.md`](../docs/specs/edge-performance.md).
 Evidence: [`../perf-lab/results/`](../perf-lab/results/).
 
 ## What it does
@@ -20,13 +20,14 @@ the page jump (CLS up to 0.98), because UIkit sizes many components only from JS
 
 4. **Stops font swaps from moving text**: while web fonts load, text uses Arial scaled to the web font's
    measured width and line metrics (`size-adjust`, `ascent-override`), served as a copy of theme.css in
-   `uploads/edgeperf/`. No extra download.
+   `uploads/edgeperf/` (WordPress) or `media/edgeperf/` (Joomla). No extra download.
 
 Font preloading exists but is **off by default**: it helped one lab site and hurt another.
 
 ## Requirements
 
-YOOtheme Pro 5.0.x as the active theme, WordPress 6.4+, PHP 8.1+. Without YOOtheme Pro the plugin is inert.
+YOOtheme Pro 5.0.x as the active theme; WordPress 6.4+ or Joomla 5/6 (tested on 6.2); PHP 8.1+, MySQL/MariaDB
+on Joomla. Without YOOtheme Pro the plugin is inert.
 
 ## Settings
 
@@ -44,12 +45,27 @@ Stored data: options `edgeperf_profile` (not autoloaded) and `edgeperf_settings`
 in `uploads/edgeperf/` (deleted after 30 days unused, by a daily wp-cron task). Uninstalling the plugin
 removes all of it.
 
+## Joomla
+
+Install `edgeperf-joomla-<version>.zip` and enable **System - Edge Performance for YOOtheme Pro**. Its
+options hold the same switches and, on the *Learned* tab, what visits taught the site and a reset (super
+users only, CSRF token checked).
+
+- Beacon endpoint: `index.php?option=com_ajax&group=system&plugin=edgeperf&format=raw` (POST only).
+- Stored data: table `#__edgeperf_store` (profile, write budget, timestamps), published stylesheets in
+  `media/edgeperf/` (unused copies deleted after 30 days, checked at most daily on a beacon request).
+  Uninstalling drops the table and the files.
+- **System - Page Cache:** the entry of a page whose LCP changed is removed; offsets or font metrics
+  changes clear the page cache (at most once per 10 minutes); saving the plugin options clears it. If
+  another plugin adds parts to the page-cache key, that page's entry is not found and simply expires
+  (15 minutes by default).
+
 ## Development
 
 ```bash
 composer install
 composer check        # Pint, PHPStan level 8, Pest unit tests, node tests for the beacon
-bin/build.sh wordpress 0.1.0-dev   # dist/edgeperf-wordpress-0.1.0-dev.zip + SHA256SUMS
+bin/build.sh all 0.1.0-dev   # dist/edgeperf-{wordpress,joomla}-0.1.0-dev.zip + SHA256SUMS
 ```
 
 All commands are pinned to CPU cores 0-7 (`taskset`). Lab e2e: see `perf-lab/`.

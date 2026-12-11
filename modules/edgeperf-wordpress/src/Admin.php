@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EdgePerf\Wordpress;
 
+use EdgePerf\Log;
 use EdgePerf\Profile\BeaconReport;
 use EdgePerf\Settings;
 

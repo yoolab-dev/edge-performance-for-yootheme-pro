@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 — unreleased (M0, WordPress)
+## 0.1.0 — unreleased (WordPress and Joomla)
 
 - Deferred UIkit/theme scripts with server-side pre-initialisation of UIkit geometry.
 - Beacon that learns the LCP image and the header offset per viewport class; public, validated REST
@@ -15,3 +15,5 @@
   changes, and fully (throttled to once per 10 min) when offsets or font metrics change; our scripts and
   the LCP image are marked so their optimisers leave them alone.
 - Daily cleanup of unused published stylesheets; uninstall removes all stored data.
+- Joomla 5/6 system plugin: same optimisations, options screen with learned data and reset, beacon via
+  com_ajax, profile in `#__edgeperf_store`, Joomla page-cache purge (per page and full).

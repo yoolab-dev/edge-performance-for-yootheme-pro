@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace EdgePerf\Wordpress;
+namespace EdgePerf;
 
 /** One structured line per event. Callers pass no request data (no IP, no user agent, no URL query). */
 final class Log

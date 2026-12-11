@@ -2,7 +2,7 @@
 # Builds installable packages into dist/: edgeperf-wordpress-<version>.zip and
 # edgeperf-joomla-<version>.zip. Replaces the Starter Plugin's Taskfile (no go-task needed).
 #
-# Usage: bin/build.sh [wordpress|all] [version]   (default: all, 0.0.0-dev)
+# Usage: bin/build.sh [wordpress|joomla|all] [version]   (default: all, 0.0.0-dev)
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -44,9 +44,13 @@ stage() {
 
 case "$target" in
     wordpress) stage wordpress edgeperf edgeperf-wordpress ;;
-    all) stage wordpress edgeperf edgeperf-wordpress ;;
+    joomla) stage joomla edgeperf edgeperf-joomla ;;
+    all)
+        stage wordpress edgeperf edgeperf-wordpress
+        stage joomla edgeperf edgeperf-joomla
+        ;;
     *)
-        echo "build: unknown target '$target' (wordpress|all)" >&2
+        echo "build: unknown target '$target' (wordpress|joomla|all)" >&2
         exit 2
         ;;
 esac

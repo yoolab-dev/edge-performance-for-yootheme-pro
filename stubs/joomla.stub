@@ -1,0 +1,212 @@
+<?php
+// Signatures of the Joomla 5/6 API this plugin calls (subset; avoids a Joomla dependency).
+
+namespace {
+    const JPATH_ROOT = '/';
+}
+
+namespace Joomla\Database {
+    final class ParameterType
+    {
+        public const INTEGER = 'int';
+        public const STRING = 'string';
+    }
+
+    interface QueryInterface
+    {
+        /** @param string|array<int, string> $columns */
+        public function select(string|array $columns): static;
+        public function from(string $table): static;
+        /** @param string|array<int, string> $conditions */
+        public function where(string|array $conditions): static;
+        public function update(string $table): static;
+        /** @param string|array<int, string> $conditions */
+        public function set(string|array $conditions): static;
+        public function insert(string $table): static;
+        /** @param string|array<int, string> $columns */
+        public function columns(string|array $columns): static;
+        /** @param string|array<int, string> $values */
+        public function values(string|array $values): static;
+        public function delete(?string $table = null): static;
+        public function bind(string $key, mixed &$value, string $dataType = ParameterType::STRING): static;
+    }
+
+    interface DatabaseInterface
+    {
+        public function getQuery(bool $new = false): QueryInterface;
+        public function setQuery(QueryInterface|string $query, int $offset = 0, int $limit = 0): static;
+        public function loadResult(): mixed;
+        public function execute(): bool;
+        /**
+         * @param string|array<int, string> $name
+         * @return ($name is string ? string : array<int, string>)
+         */
+        public function quoteName(string|array $name): string|array;
+    }
+}
+
+namespace Joomla\Database\Exception {
+    class ExecutionFailureException extends \RuntimeException {}
+}
+
+namespace Joomla\DI {
+    interface ServiceProviderInterface
+    {
+        public function register(Container $container): void;
+    }
+
+    class Container
+    {
+        public function set(string $key, mixed $value, bool $shared = false, bool $protected = false): static {}
+
+        /**
+         * @template T of object
+         * @param class-string<T> $id
+         * @return T
+         */
+        public function get(string $id): object {}
+    }
+}
+
+namespace Joomla\Event {
+    interface SubscriberInterface
+    {
+        /** @return array<string, string|array{0: string, 1: int}> */
+        public static function getSubscribedEvents(): array;
+    }
+
+    final class Priority
+    {
+        public const HIGH = 100;
+        public const NORMAL = 0;
+        public const LOW = -100;
+    }
+
+    interface EventInterface
+    {
+        /** @return array<int|string, mixed> */
+        public function getArguments(): array;
+    }
+
+    interface DispatcherInterface {}
+}
+
+namespace Joomla\Registry {
+    class Registry
+    {
+        public function get(string $path, mixed $default = null): mixed {}
+    }
+}
+
+namespace Joomla\Input {
+    class Input
+    {
+        public Input $post;
+        public function getMethod(): string {}
+        public function getCmd(string $name, string $default = ''): string {}
+    }
+}
+
+namespace Joomla\CMS {
+    class Factory
+    {
+        public static function getContainer(): \Joomla\DI\Container {}
+        public static function getApplication(): \Joomla\CMS\Application\CMSApplication {}
+    }
+}
+
+namespace Joomla\CMS\User {
+    class User
+    {
+        public function authorise(string $action, ?string $assetname = null): bool {}
+    }
+}
+
+namespace Joomla\CMS\Document {
+    class Document
+    {
+        public function getType(): string {}
+    }
+}
+
+namespace Joomla\CMS\Application {
+    class CMSApplication
+    {
+        public function getIdentity(): ?\Joomla\CMS\User\User {}
+        public function getInput(): \Joomla\Input\Input {}
+        public function isClient(string $identifier): bool {}
+        public function getDocument(): ?\Joomla\CMS\Document\Document {}
+        public function getBody(bool $asArray = false): string {}
+        public function setBody(string $content): static {}
+        public function setHeader(string $name, string $value, bool $replace = false): static {}
+        public function enqueueMessage(string $msg, string $type = 'message'): void {}
+        public function redirect(string $url, int $status = 303): never {}
+    }
+}
+
+namespace Joomla\CMS\Extension {
+    interface PluginInterface {}
+}
+
+namespace Joomla\CMS\Plugin {
+    abstract class CMSPlugin
+    {
+        public \Joomla\Registry\Registry $params;
+        /** @param array<string, mixed> $config */
+        public function __construct(\Joomla\Event\DispatcherInterface $dispatcher, array $config = []) {}
+        public function getApplication(): \Joomla\CMS\Application\CMSApplication {}
+        public function setApplication(\Joomla\CMS\Application\CMSApplication $application): void {}
+    }
+
+    class PluginHelper
+    {
+        public static function getPlugin(string $type, ?string $plugin = null): mixed {}
+        public static function isEnabled(string $type, ?string $plugin = null): bool {}
+    }
+}
+
+namespace Joomla\CMS\Session {
+    class Session
+    {
+        public static function checkToken(string $method = 'post'): bool {}
+    }
+}
+
+namespace Joomla\CMS\Uri {
+    class Uri
+    {
+        public static function root(bool $pathonly = false, ?string $path = null): string {}
+        public static function base(bool $pathonly = false): string {}
+        public static function getInstance(string $uri = 'SERVER'): self {}
+        public function getPath(): string {}
+        /** @param list<string> $parts */
+        public function toString(array $parts = ['scheme', 'user', 'pass', 'host', 'port', 'path', 'query', 'fragment']): string {}
+    }
+}
+
+namespace Joomla\CMS\Form {
+    abstract class FormField
+    {
+        /** @var string */
+        protected $type;
+        abstract protected function getInput(): string;
+    }
+}
+
+namespace Joomla\CMS\Cache {
+    class CacheController
+    {
+        public function remove(string $id, ?string $group = null): bool {}
+        public function clean(?string $group = null): bool {}
+    }
+
+    interface CacheControllerFactoryInterface
+    {
+        /** @param array<string, mixed> $options */
+        public function createCacheController(string $type = 'output', array $options = []): CacheController;
+    }
+}
+
+namespace YOOtheme {
+    class Application {}
+}

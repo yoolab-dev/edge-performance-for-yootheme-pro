@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace EdgePerf\Wordpress;
 
+use EdgePerf\Log;
+
 /**
  * Page-cache plugins: purge pages whose learned hints changed, and keep their optimisers off our scripts.
  * APIs checked against LiteSpeed Cache 7.9.5 and WP Rocket 3.24.4 sources and FlyingPress developer docs.

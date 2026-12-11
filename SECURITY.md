@@ -22,6 +22,9 @@ unless you ask otherwise.
   markup: stored values are validated and escaped on output.
 - **Cache purges:** a stored report can purge one cached page, or all pages at most once per 10 minutes,
   so forged reports cannot turn the cache off.
-- **Admin actions** (save, reset) require `manage_options` and a nonce.
+- **Admin actions** (save, reset) require `manage_options` and a nonce (WordPress), or a super user and
+  Joomla's CSRF token (Joomla).
+- **Joomla endpoint:** `com_ajax` with `plugin=edgeperf`, POST only, same validation and budget; the body
+  is read with a hard limit (4 KB + 1 byte).
 - **HTML rewriting:** only on front-end GET requests; never in admin, AJAX, REST, feeds or the YOOtheme
   customizer; `<script>` blocks are never modified.

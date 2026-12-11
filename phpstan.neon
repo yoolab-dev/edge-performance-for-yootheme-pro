@@ -4,10 +4,15 @@ parameters:
         - modules/edgeperf/src
         - modules/edgeperf-wordpress/src
         - modules/edgeperf-wordpress/bootstrap.php
+        - modules/edgeperf-joomla/src
+        - build/joomla/src
+        - build/joomla/services
     stubFiles:
         - stubs/wordpress.stub
+        - stubs/joomla.stub
     scanFiles:
         - stubs/wordpress.stub
+        - stubs/joomla.stub
     # Set per site/request; their stub values are placeholders.
     dynamicConstantNames:
         - WP_DEBUG

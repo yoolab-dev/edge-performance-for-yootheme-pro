@@ -4,18 +4,17 @@ declare(strict_types=1);
 
 namespace EdgePerf\Wordpress;
 
+use EdgePerf\Log;
+use EdgePerf\BeaconEndpoint;
 use EdgePerf\Optimizer;
-use EdgePerf\Profile\InvalidReport;
 use EdgePerf\Profile\Recorder;
 use EdgePerf\Settings;
+use EdgePerf\Stylesheets;
 
 /** WordPress wiring: output buffer on front-end pages, the beacon REST route, admin screen, cache plugins. */
 final class Plugin
 {
     public const REST_NAMESPACE = 'edgeperf/v1';
-
-    /** Larger bodies are rejected before parsing; a report is ~150 bytes, ~2 KB with 16 font faces. */
-    private const MAX_BODY = 4096;
 
     public function __construct(
         private readonly OptionStore $store = new OptionStore(),
@@ -58,7 +57,7 @@ final class Plugin
                 $this->settings(),
                 $this->store->load(),
                 rest_url(self::REST_NAMESPACE . '/beacon'),
-                $this->cssReader(),
+                Stylesheets::reader(ABSPATH),
                 $this->cssPublisher(),
             );
             $out = $optimizer->process($html, $path === '' ? '/' : $path, time());
@@ -83,25 +82,15 @@ final class Plugin
 
     public function beacon(\WP_REST_Request $request): \WP_REST_Response
     {
-        $body = $request->get_body();
-        if (strlen($body) > self::MAX_BODY) {
-            return new \WP_REST_Response(null, 413);
-        }
-        try {
-            $result = (new Recorder($this->store, new TransientBudget()))->record(json_decode($body, true), time());
-        } catch (InvalidReport $e) {
-            return new \WP_REST_Response(['error' => $e->getMessage()], 400);
-        }
-        if ($result->status === 'stored') {
-            Log::event('profile.updated', ['purge' => $result->purgeAll ? 'all' : ($result->purgePath === null ? 'none' : 'page')]);
-            if ($result->purgeAll) {
-                $this->cache->purgeAll();
-            } elseif ($result->purgePath !== null) {
-                $this->cache->purgePaths([$result->purgePath]);
-            }
+        $out = BeaconEndpoint::handle($request->get_body(), new Recorder($this->store, new TransientBudget()), time());
+        $result = $out['result'];
+        if ($result?->purgeAll) {
+            $this->cache->purgeAll();
+        } elseif ($result?->purgePath !== null) {
+            $this->cache->purgePaths([$result->purgePath]);
         }
 
-        return new \WP_REST_Response(null, $result->status === 'over budget' ? 429 : 204);
+        return new \WP_REST_Response($out['error'] === null ? null : ['error' => $out['error']], $out['status']);
     }
 
     private function eligible(): bool
@@ -111,55 +100,11 @@ final class Plugin
             && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET';
     }
 
-    /**
-     * Publishes a generated stylesheet as uploads/edgeperf/theme-<hash>.css (content-addressed: a changed
-     * profile or theme style gives a new file, so page caches and browsers never see a stale mix).
-     */
-    private function cssPublisher(): \Closure
+    /** Rewritten stylesheets go to uploads/edgeperf (see Stylesheets). */
+    private function cssPublisher(): ?\Closure
     {
-        return static function (string $hash, string $css): ?string {
-            if (!preg_match('/^[0-9a-f]{16}$/', $hash)) {
-                return null;
-            }
-            $uploads = wp_upload_dir(null, false);
-            if ($uploads['error'] !== false) {
-                return null;
-            }
-            $dir = $uploads['basedir'] . '/edgeperf';
-            $file = $dir . '/theme-' . $hash . '.css';
-            if (!is_file($file)) {
-                if (!wp_mkdir_p($dir)) {
-                    return null;
-                }
-                $tmp = $file . '.' . bin2hex(random_bytes(4)) . '.tmp';
-                if (file_put_contents($tmp, $css) === false || !rename($tmp, $file)) {
-                    // Temp name is built above from a hash and random bytes, never from request input.
-                    @unlink($tmp); // nosemgrep
-                    Log::event('fonts.publish_failed', []);
+        $uploads = wp_upload_dir(null, false);
 
-                    return null;
-                }
-                Log::event('fonts.published', ['file' => basename($file)]);
-            } elseif (time() - (int) filemtime($file) > 86400) {
-                touch($file); // still in use: keeps Housekeeping from deleting it
-            }
-
-            return $uploads['baseurl'] . '/edgeperf/theme-' . $hash . '.css';
-        };
-    }
-
-    /** Reads a stylesheet by URL path, only inside the WordPress root and only *.css (font preload). */
-    private function cssReader(): \Closure
-    {
-        return static function (string $urlPath): ?string {
-            $root = realpath(ABSPATH);
-            $file = realpath(rtrim(ABSPATH, '/') . '/' . ltrim($urlPath, '/'));
-            if ($root === false || $file === false || !str_starts_with($file, $root . DIRECTORY_SEPARATOR) || !str_ends_with($file, '.css')) {
-                return null;
-            }
-            $css = file_get_contents($file);
-
-            return $css === false ? null : $css;
-        };
+        return $uploads['error'] !== false ? null : Stylesheets::publisher($uploads['basedir'] . '/edgeperf', $uploads['baseurl'] . '/edgeperf');
     }
 }

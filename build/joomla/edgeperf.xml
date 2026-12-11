@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<extension type="plugin" group="system" method="upgrade">
+    <name>System - Edge Performance for YOOtheme Pro</name>
+    <version>{{VERSION}}</version>
+    <description>Deferred UIkit without layout shift, LCP-aware image loading and size-matched fallback fonts, learned from real visits, for YOOtheme Pro.</description>
+    <creationDate>{{DATE}}</creationDate>
+    <license>GPL-2.0-or-later</license>
+    <namespace path="src">Joomla\Plugin\System\EdgePerf</namespace>
+    <scriptfile>script.php</scriptfile>
+    <install>
+        <sql>
+            <file driver="mysql" charset="utf8">sql/install.mysql.sql</file>
+        </sql>
+    </install>
+    <uninstall>
+        <sql>
+            <file driver="mysql" charset="utf8">sql/uninstall.mysql.sql</file>
+        </sql>
+    </uninstall>
+    <files>
+        <folder plugin="edgeperf">services</folder>
+        <folder>src</folder>
+        <folder>sql</folder>
+        <folder>modules</folder>
+        <folder>vendor</folder>
+    </files>
+    <config>
+        <fields name="params" addfieldprefix="EdgePerf\Joomla\Field">
+            <fieldset name="basic">
+                <field name="defer" type="radio" layout="joomla.form.field.radio.switcher" default="1"
+                    label="Defer UIkit and theme scripts"
+                    description="Pages render before UIkit runs; the layout is pre-initialised on the server so nothing jumps. Pages using a sticky header offset wait until the offset has been measured.">
+                    <option value="0">JNO</option>
+                    <option value="1">JYES</option>
+                </field>
+                <field name="lcp" type="radio" layout="joomla.form.field.radio.switcher" default="1"
+                    label="Prioritise the largest image"
+                    description="The measured LCP image loads first and eagerly; images below it load lazily.">
+                    <option value="0">JNO</option>
+                    <option value="1">JYES</option>
+                </field>
+                <field name="beacon" type="radio" layout="joomla.form.field.radio.switcher" default="1"
+                    label="Learn from visits"
+                    description="A small inline script measures the LCP image, header offset and font metrics, once per page and session, and reports them anonymously.">
+                    <option value="0">JNO</option>
+                    <option value="1">JYES</option>
+                </field>
+                <field name="font_fallback" type="radio" layout="joomla.form.field.radio.switcher" default="1"
+                    label="Size-matched fallback fonts"
+                    description="While web fonts load, text uses Arial scaled to the same size, so the swap moves nothing. Serves a copy of theme.css from media/edgeperf.">
+                    <option value="0">JNO</option>
+                    <option value="1">JYES</option>
+                </field>
+                <field name="font_preload" type="radio" layout="joomla.form.field.radio.switcher" default="0"
+                    label="Preload fonts"
+                    description="Helps some sites and slows others (it competes with the LCP image). Measure before enabling.">
+                    <option value="0">JNO</option>
+                    <option value="1">JYES</option>
+                </field>
+            </fieldset>
+            <fieldset name="learned" label="Learned">
+                <field name="learned" type="Learned" label="Learned from visits" />
+            </fieldset>
+        </fields>
+    </config>
+</extension>

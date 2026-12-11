@@ -14,7 +14,8 @@
     "autoload": {
         "psr-4": {
             "EdgePerf\\": "modules/edgeperf/src/",
-            "EdgePerf\\Wordpress\\": "modules/edgeperf-wordpress/src/"
+            "EdgePerf\\Wordpress\\": "modules/edgeperf-wordpress/src/",
+            "EdgePerf\\Joomla\\": "modules/edgeperf-joomla/src/"
         }
     },
     "autoload-dev": {
