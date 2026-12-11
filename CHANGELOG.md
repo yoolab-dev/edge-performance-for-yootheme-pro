@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 — 2026-12-11
 
 - Layout pre-initialisation for always-stacked grids (`uk-child-width-1-1`, no responsive widths, no
   masonry/parallax): the grid and item classes UIkit would add are written on the server, so the items
