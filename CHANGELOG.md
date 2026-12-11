@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Purges held back by the 10-minute throttle are no longer dropped: they are queued and run once the
+  window ends (WordPress: one wp-cron event, `edgeperf_purge_pending`; Joomla: the first beacon request
+  after the window). The queue keeps at most 200 pages and turns into one full purge beyond that.
+  Joomla now also retries a held-back full purge.
+- New log event `cache.purge_deferred` (scope, count, queue size, due time) for every held-back purge.
+- Verified against the real LiteSpeed Cache 7.9.4 on OpenLiteSpeed: per-page and full purge, throttle,
+  wp-cron catch-up, optimiser exclusions in defer and delay modes.
+
 ## 0.1.0 — 2026-12-11 (WordPress and Joomla)
 
 - Deferred UIkit/theme scripts with server-side pre-initialisation of UIkit geometry.

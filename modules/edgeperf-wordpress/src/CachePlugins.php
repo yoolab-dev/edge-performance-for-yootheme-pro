@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EdgePerf\Wordpress;
 
 use EdgePerf\Log;
+use EdgePerf\PendingPurges;
 
 /**
  * Page-cache plugins: purge pages whose learned hints changed, and keep their optimisers off our scripts.
@@ -12,8 +13,13 @@ use EdgePerf\Log;
  */
 final class CachePlugins
 {
-    /** wp-cron hook that runs a purge-all skipped by the throttle. */
-    public const PURGE_HOOK = 'edgeperf_purge_all';
+    /** wp-cron hook that runs the purges the throttle held back (see PendingPurges). */
+    public const PENDING_HOOK = 'edgeperf_purge_pending';
+
+    /** 0.1.0 scheduled a held-back purge-all under this hook; still handled so none is lost on update. */
+    public const LEGACY_HOOK = 'edgeperf_purge_all';
+
+    public const PENDING_OPTION = 'edgeperf_purge_pending';
 
     /** A forged or noisy report can force at most one full purge per window. */
     private const THROTTLE = 600;
@@ -22,7 +28,8 @@ final class CachePlugins
 
     public function register(): void
     {
-        add_action(self::PURGE_HOOK, fn() => $this->purgeAll(true));
+        add_action(self::PENDING_HOOK, fn() => $this->runPending());
+        add_action(self::LEGACY_HOOK, fn() => $this->purgeAll(true));
         // WP Rocket matches delay-JS exclusions against the whole tag; our scripts carry data-edgeperf.
         add_filter('rocket_delay_js_exclusions', static fn(mixed $p): array => [...(is_array($p) ? $p : []), 'data-edgeperf']);
     }
@@ -44,23 +51,35 @@ final class CachePlugins
         return $out;
     }
 
-    /** @param list<string> $paths URL paths as the browser reported them (location.pathname) */
-    public function purgePaths(array $paths): void
+    /**
+     * @param list<string> $paths URL paths as the browser reported them (location.pathname)
+     * @param bool $force skips the throttle: the deferred run of held-back purges
+     */
+    public function purgePaths(array $paths, bool $force = false): void
     {
         $plugins = self::detected();
         if ($plugins === [] || $paths === []) {
             return;
         }
         // One purge per page per THROTTLE: reports alternating a page's LCP cannot keep it uncached.
-        $paths = array_values(array_filter($paths, static function (string $path): bool {
+        // A page purged inside the window is queued and purged once the window ends.
+        $now = time();
+        $purgeNow = [];
+        $pending = null;
+        foreach ($paths as $path) {
             $key = 'edgeperf_pp_' . md5($path);
-            if (get_transient($key) !== false) {
-                return false;
+            $since = get_transient($key);
+            if (!$force && $since !== false) {
+                $pending = ($pending ?? $this->pending())->withItem($path, (int) $since + self::THROTTLE);
+                continue;
             }
-            set_transient($key, 1, self::THROTTLE);
-
-            return true;
-        }));
+            set_transient($key, $now, self::THROTTLE);
+            $purgeNow[] = $path;
+        }
+        if ($pending !== null) {
+            $this->defer($pending, 'pages', count($paths) - count($purgeNow));
+        }
+        $paths = $purgeNow;
         if ($paths === []) {
             return;
         }
@@ -85,9 +104,7 @@ final class CachePlugins
         }
         $last = (int) get_transient(self::LAST_PURGE);
         if (!$force && $last > 0 && time() - $last < self::THROTTLE) {
-            if (wp_next_scheduled(self::PURGE_HOOK) === false) {
-                wp_schedule_single_event($last + self::THROTTLE, self::PURGE_HOOK);
-            }
+            $this->defer($this->pending()->withAll($last + self::THROTTLE), 'all', 1);
 
             return;
         }
@@ -98,6 +115,44 @@ final class CachePlugins
         self::call(['FlyingPress\Purge', 'purge_pages']);
         self::call('rocket_clean_domain');
         Log::event('cache.purged', ['scope' => 'all', 'plugins' => $plugins]);
+    }
+
+    /** wp-cron: run what the throttle held back. A queued purge-all covers the queued pages. */
+    public function runPending(): void
+    {
+        $pending = $this->pending();
+        if (!$pending->isDue(time())) {
+            if (!$pending->isEmpty()) {
+                wp_schedule_single_event($pending->due, self::PENDING_HOOK); // ran early: book the real time
+            }
+
+            return;
+        }
+        delete_option(self::PENDING_OPTION);
+        if ($pending->all) {
+            $this->purgeAll(true);
+        } elseif ($pending->items !== []) {
+            $this->purgePaths($pending->items, true);
+        }
+    }
+
+    private function pending(): PendingPurges
+    {
+        $raw = get_option(self::PENDING_OPTION, '');
+
+        return PendingPurges::fromJson(is_string($raw) ? $raw : null);
+    }
+
+    /** Store the queue and make sure one wp-cron run is booked for its due time. */
+    private function defer(PendingPurges $pending, string $scope, int $count): void
+    {
+        update_option(self::PENDING_OPTION, $pending->toJson(), false);
+        $booked = wp_next_scheduled(self::PENDING_HOOK);
+        if ($booked !== $pending->due) {
+            wp_clear_scheduled_hook(self::PENDING_HOOK);
+            wp_schedule_single_event($pending->due, self::PENDING_HOOK);
+        }
+        Log::event('cache.purge_deferred', ['scope' => $scope, 'count' => $count, 'queued' => $pending->all ? 'all' : count($pending->items), 'due' => $pending->due]);
     }
 
     /** Scheme, host and port of the site: beacon paths already include any subdirectory. */

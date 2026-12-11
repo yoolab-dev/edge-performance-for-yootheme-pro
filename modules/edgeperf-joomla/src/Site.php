@@ -49,6 +49,7 @@ final class Site
         } elseif ($result?->purgePath !== null) {
             $this->cache->purgeUrl(Uri::getInstance()->toString(['scheme', 'host', 'port']) . $result->purgePath);
         }
+        $this->cache->runPending();
         $this->housekeeping();
 
         return $out['status'];

@@ -15,6 +15,8 @@ defined('ABSPATH') || exit();
 register_deactivation_hook(__FILE__, function () {
     wp_clear_scheduled_hook('edgeperf_cleanup');
     wp_clear_scheduled_hook('edgeperf_purge_all');
+    wp_clear_scheduled_hook('edgeperf_purge_pending');
+    delete_option('edgeperf_purge_pending'); // its wp-cron run is gone too
 });
 
 // Based on the YOOtheme Starter Plugin entry file (MIT, see NOTICE).

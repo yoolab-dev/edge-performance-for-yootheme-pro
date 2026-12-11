@@ -74,7 +74,9 @@ All commands are pinned to CPU cores 0-7 (`taskset`). Lab e2e: see `perf-lab/`.
 
 - **Page caches (LiteSpeed Cache, FlyingPress, WP Rocket):** detected automatically. When a visit teaches
   something new, the affected cached page is purged (its LCP image), or every page (header offset, font
-  metrics; at most once per 10 minutes). Other page caches: clear them after the first days of learning.
+  metrics). Each page is purged at most once per 10 minutes, and the whole cache at most once per 10
+  minutes; a purge held back by that limit runs when the 10 minutes end (WordPress: wp-cron; Joomla: the
+  next visit's beacon). Other page caches: clear them after the first days of learning.
 - **Their JS optimisers:** our scripts carry `data-edgeperf data-no-defer="1" data-no-optimize="1"
   data-cfasync="false"`, which LiteSpeed Cache and Cloudflare Rocket Loader honour; WP Rocket's delay JS
   is told to skip `data-edgeperf`; the LCP image carries `data-no-lazy="1"` (LiteSpeed, WP Rocket).

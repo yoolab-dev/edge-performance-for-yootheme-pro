@@ -8,9 +8,11 @@ defined('WP_UNINSTALL_PLUGIN') || exit();
 
 delete_option('edgeperf_profile');
 delete_option('edgeperf_settings');
+delete_option('edgeperf_purge_pending');
 delete_transient('edgeperf_purged_at');
 wp_clear_scheduled_hook('edgeperf_cleanup');
 wp_clear_scheduled_hook('edgeperf_purge_all');
+wp_clear_scheduled_hook('edgeperf_purge_pending');
 
 $edgeperf_uploads = wp_upload_dir(null, false);
 if ($edgeperf_uploads['error'] === false) {

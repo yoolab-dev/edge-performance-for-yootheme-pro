@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use EdgePerf\BeaconEndpoint;
+use EdgePerf\PendingPurges;
 use EdgePerf\Profile\Recorder;
 use EdgePerf\Stylesheets;
 
@@ -55,5 +56,43 @@ describe('Stylesheets', function () {
         expect($publish('ffffffffffffffff', 'b{}'))->toBeNull();
         expect($publish(sprintf('%016x', 0), 'a{}'))->toBe('/pub/theme-0000000000000000.css'); // existing still served
         expect(count(glob($this->dir . '/pub/theme-*.css') ?: []))->toBe(Stylesheets::MAX_COPIES);
+    });
+});
+
+describe('PendingPurges', function () {
+    it('keeps the first due time and drops duplicates', function () {
+        $q = PendingPurges::empty()->withItem('/a/', 100)->withItem('/b/', 300)->withItem('/a/', 200);
+        expect([$q->items, $q->all, $q->due])->toBe([['/a/', '/b/'], false, 100]);
+        expect([$q->isDue(99), $q->isDue(100)])->toBe([false, true]);
+        expect(PendingPurges::empty()->isDue(PHP_INT_MAX))->toBeFalse();
+    });
+
+    it('turns into one purge-all past the cap', function () {
+        $q = PendingPurges::empty();
+        for ($i = 0; $i < PendingPurges::MAX_ITEMS; $i++) {
+            $q = $q->withItem("/p{$i}/", 50);
+        }
+        expect([count($q->items), $q->all])->toBe([PendingPurges::MAX_ITEMS, false]);
+        $over = $q->withItem('/one-more/', 60);
+        expect([$over->items, $over->all, $over->due])->toBe([[], true, 50]);
+        expect($over->withItem('/x/', 10))->toBe($over);
+    });
+
+    it('never runs a queued purge-all before its own due time', function () {
+        $all = PendingPurges::empty()->withItem('/a/', 70)->withAll(90);
+        expect([$all->items, $all->all, $all->due])->toBe([[], true, 90]);
+        expect($all->withItem('/b/', 10)->due)->toBe(90);
+        expect($all->withAll(80)->due)->toBe(90);
+    });
+
+    it('round-trips JSON and rejects malformed state', function () {
+        $q = PendingPurges::fromJson(PendingPurges::empty()->withItem('/ação/', 5)->toJson());
+        expect([$q->items, $q->due])->toBe([['/ação/'], 5]);
+        foreach ([null, '', 'x', '{"items":["/a/"]}', '{"due":"1"}'] as $bad) {
+            expect(PendingPurges::fromJson($bad)->isEmpty())->toBeTrue();
+        }
+        expect(PendingPurges::fromJson('{"items":["/a/",3,null],"all":"yes","due":1}'))
+            ->items->toBe(['/a/'])
+            ->all->toBeFalse();
     });
 });
