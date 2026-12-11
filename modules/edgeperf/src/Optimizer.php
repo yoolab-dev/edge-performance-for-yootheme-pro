@@ -101,6 +101,10 @@ final class Optimizer
         $layout = new PreinitLayout();
         $html = $layout->apply($html);
         $css = PreinitLayout::CSS . PreinitLayout::offsetCss($mobile, $desktop);
+        $themePath = Html::themeCssPath($html);
+        if ($this->readCss !== null && $themePath !== null) {
+            $css .= PreinitLayout::marginGapCss(($this->readCss)($themePath) ?? '');
+        }
         $html = Html::beforeHeadEnd($html, '<style id="edgeperf-preinit">' . $css . "</style>\n");
         $this->report['defer'] = true;
         $this->report['reordered'] = $defer->reordered;

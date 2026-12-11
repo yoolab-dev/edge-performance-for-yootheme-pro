@@ -94,7 +94,7 @@ Every CSS rule switches itself off once UIkit initialises; UIkit's own inline st
   desktop LCP hints; `uk-slider`, `uk-height-match`, `uk-margin` wrap rules. Measured 2026-12-11
   (`perf-lab/results/2026-12-11-m3-remaining-shifts.md`): sliders caused no shift and `uk-height-match` is
   unused on the lab sites, so both are dropped; static stacked grids (`uk-child-width-1-1`) implemented;
-  next candidate: `uk-margin` wrap on flex lists (viewport-dependent).
+  `uk-margin` wrap on flex lists handled with a CSS row gap read from theme.css.
 
 ## 7. Open questions
 

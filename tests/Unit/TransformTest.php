@@ -81,6 +81,16 @@ describe('PreinitLayout', function () {
         expect($out)->toContain('<span class="uk-first-column"></span><span class="uk-first-column uk-grid-margin"></span>');
     });
 
+    it('turns the theme uk-margin size into a row gap until UIkit marks the rows', function () {
+        expect(PreinitLayout::marginGapCss('a{}.uk-margin-small-top{margin-top:10px!important}b{}'))
+            ->toBe(':where([uk-margin=""]:not(:has(>.uk-first-column))){row-gap:10px}');
+        expect(PreinitLayout::marginGapCss(".x,\n.uk-margin-small-top { margin-top: 0.5rem; }"))->toContain('row-gap:0.5rem');
+        expect(PreinitLayout::marginGapCss('.uk-margin-small-top{margin-top:10px}@media(min-width:960px){.uk-margin-small-top{margin-top:15px}}'))->toBe('');
+        expect(PreinitLayout::marginGapCss('.tm-x .uk-margin-small-top{margin-top:4px}'))->toBe('');
+        expect(PreinitLayout::marginGapCss('.uk-margin-small-top{margin-top:calc(1px + 1vw)}'))->toBe('');
+        expect(PreinitLayout::marginGapCss(''))->toBe('');
+    });
+
     it('sizes slideshow items from ratio and min/max height, defaulting to 16:9', function () {
         $html = '<div uk-slideshow="ratio: 660:882;"><div class="uk-slideshow-items"></div></div>'
             . '<div uk-slideshow="minHeight: 360; maxHeight: 900; autoplay: 1;"><ul class="uk-slideshow-items" style="x:y"></ul></div>'

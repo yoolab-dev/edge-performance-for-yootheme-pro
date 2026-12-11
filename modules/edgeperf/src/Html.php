@@ -12,6 +12,15 @@ final class Html
      * data-no-defer / data-no-optimize="1", Cloudflare Rocket Loader skips data-cfasync="false",
      * WP Rocket's delay JS is told to skip "data-edgeperf" (filter), FlyingPress by keyword "edgeperf".
      */
+    /** The theme stylesheet link: group 1 = URL up to `.css`, group 2 = query string. */
+    public const THEME_CSS_LINK = '/<link\b[^>]*\shref="([^"]*\/css\/theme(?:\.\d+)?\.css)(\?[^"]*)?"[^>]*>/i';
+
+    /** URL path of the page's theme stylesheet, or null when the page links none. */
+    public static function themeCssPath(string $html): ?string
+    {
+        return preg_match(self::THEME_CSS_LINK, $html, $m) ? (string) parse_url(html_entity_decode($m[1]), PHP_URL_PATH) : null;
+    }
+
     public const KEEP_SCRIPT = ' data-edgeperf data-no-defer="1" data-no-optimize="1" data-cfasync="false"';
 
     /**

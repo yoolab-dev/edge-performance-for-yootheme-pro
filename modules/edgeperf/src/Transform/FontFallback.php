@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace EdgePerf\Transform;
 
+use EdgePerf\Html;
+
 /**
  * Metric-matched fallback fonts (the technique of next/font and Fontaine). While a web font loads, text is
  * laid out with a local font (Arial) scaled by size-adjust and given the web font's ascent/descent, so it
@@ -30,7 +32,7 @@ final class FontFallback
      */
     public function apply(string $html, array $metrics, callable $readCss, callable $publish): string
     {
-        if ($metrics === [] || !preg_match('/<link\b[^>]*\shref="([^"]*\/css\/theme(?:\.\d+)?\.css)(\?[^"]*)?"[^>]*>/i', $html, $m, PREG_OFFSET_CAPTURE)) {
+        if ($metrics === [] || !preg_match(Html::THEME_CSS_LINK, $html, $m, PREG_OFFSET_CAPTURE)) {
             return $html;
         }
         $cssPath = (string) parse_url(html_entity_decode($m[1][0]), PHP_URL_PATH);

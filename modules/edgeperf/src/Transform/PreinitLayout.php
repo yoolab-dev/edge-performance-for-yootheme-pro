@@ -30,6 +30,24 @@ final class PreinitLayout
     /** YOOtheme's mobile/desktop header switch (@m). */
     public const BREAKPOINT_PX = 960;
 
+    /**
+     * `uk-margin` gives items on the second and later rows the theme's `.uk-margin-small-top`; where a
+     * row wraps depends on the viewport, so only CSS can match it before UIkit runs. A row gap of the
+     * same size gives a wrapped flex/grid list the same geometry and does nothing when it does not
+     * wrap. It stops once UIkit marks the first column; `:where()` keeps it below any theme rule.
+     * Only the default option (bare `uk-margin`); empty when the theme's value is missing or ambiguous.
+     */
+    public static function marginGapCss(string $themeCss): string
+    {
+        preg_match_all('/(?:^|[{},])\s*\.uk-margin-small-top\s*\{\s*margin-top\s*:\s*([^;}!]+?)\s*(?:!important)?\s*[;}]/', $themeCss, $m);
+        $values = array_values(array_unique($m[1]));
+        if (count($values) !== 1 || !preg_match('/^\d+(?:\.\d+)?(?:px|rem|em)$/', $values[0])) {
+            return '';
+        }
+
+        return ':where([uk-margin=""]:not(:has(>.uk-first-column))){row-gap:' . $values[0] . '}';
+    }
+
     /** CSS custom property holding the header offset for `offset-top: true`. */
     public static function offsetCss(int $mobile, int $desktop): string
     {

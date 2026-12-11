@@ -6,6 +6,9 @@
   masonry/parallax): the grid and item classes UIkit would add are written on the server, so the items
   no longer move down when UIkit runs. Lab: Joomla Woolberry /about/stories desktop CLS 0.039 → 0.001
   (a shift the theme had even without this plugin), Greenfield team page 0.025 → 0.009; no page worse.
+- Lists with `uk-margin` that wrap (filter subnavs, button rows) keep their row spacing before UIkit runs:
+  a row gap equal to the theme's `.uk-margin-small-top`, read from theme.css, until UIkit marks the rows.
+  Lab: Greenfield /match/ desktop CLS 0.035 → 0.012.
 
 ## 0.1.1 — 2026-12-11
 
