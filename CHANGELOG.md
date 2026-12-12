@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **Author:** Lucas C.S. (https://github.com/lucascouts) in the WordPress plugin header and the
+  Joomla manifest, which showed no author before.
+
 ## 0.1.2 — 2026-12-11
 
 - Layout pre-initialisation for always-stacked grids (`uk-child-width-1-1`, no responsive widths, no
