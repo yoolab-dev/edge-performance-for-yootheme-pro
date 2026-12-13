@@ -26,7 +26,7 @@ Font preloading exists but is **off by default**: it helped one lab site and hur
 
 ## Requirements
 
-YOOtheme Pro 5.0.x as the active theme; WordPress 6.4+ or Joomla 5/6 (tested on 6.2); PHP 8.1+, MySQL/MariaDB
+YOOtheme Pro 5.0.x as the active theme; WordPress 6.4+ or Joomla 5/6 (tested on 6.2); PHP 8.3+, MySQL/MariaDB
 on Joomla. Without YOOtheme Pro the plugin is inert.
 
 ## Settings
