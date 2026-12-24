@@ -1,6 +1,6 @@
 {
     "name": "yootheme-edgeperf/edgeperf",
-    "description": "Edge Performance for YOOtheme Pro: deferred UIkit without layout shift, and LCP-aware image loading learned from real visits.",
+    "description": "Yoolab Edge Performance for YOOtheme Pro: deferred UIkit without layout shift, and LCP-aware image loading learned from real visits.",
     "type": "project",
     "license": "MIT",
     "require": {

@@ -8,6 +8,11 @@
   section's HTML has arrived (`<link rel="expect" blocking="render">`). It removes an intermittent layout shift on
   pages with galleries that also happens without this plugin. Browsers without support are expected to ignore it.
 
+### Changed
+
+- The plugin is now named **Yoolab Edge Performance for YOOtheme Pro** (Joomla: *System - Yoolab Edge Performance for
+  YOOtheme Pro*). Folder, settings and learned data keep their names, so it updates in place.
+
 ## 0.1.3 — 2026-12-24
 
 ### Fixed

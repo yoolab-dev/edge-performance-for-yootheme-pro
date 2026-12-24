@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name: Edge Performance for YOOtheme Pro
+ * Plugin Name: Yoolab Edge Performance for YOOtheme Pro
  * Description: Deferred UIkit without layout shift, and LCP-aware image loading learned from real visits, for YOOtheme Pro.
  * Version: {{VERSION}}
  * Author: Lucas C.S.

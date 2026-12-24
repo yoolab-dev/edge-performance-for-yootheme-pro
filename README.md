@@ -1,4 +1,4 @@
-# Edge Performance for YOOtheme Pro
+# Yoolab Edge Performance for YOOtheme Pro
 
 Makes YOOtheme Pro sites paint sooner without breaking their layout. Open source (MIT).
 
@@ -52,7 +52,7 @@ removes all of it.
 
 ## Joomla
 
-Install `edgeperf-joomla-<version>.zip` and enable **System - Edge Performance for YOOtheme Pro**. Its
+Install `edgeperf-joomla-<version>.zip` and enable **System - Yoolab Edge Performance for YOOtheme Pro**. Its
 options hold the same switches and, on the *Learned* tab, what visits taught the site and a reset (super
 users only, CSRF token checked).
 
