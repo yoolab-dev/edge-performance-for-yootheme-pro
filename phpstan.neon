@@ -1,6 +1,6 @@
 parameters:
     level: 8
-    # Lowest supported PHP (the plugin headers say 8.1).
+    # Lowest supported PHP (the plugin headers say 8.3).
     phpVersion: 80300
     paths:
         - modules/edgeperf/src

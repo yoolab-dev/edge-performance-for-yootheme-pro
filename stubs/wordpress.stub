@@ -2,6 +2,7 @@
 // Signatures of the WordPress functions this plugin calls (subset; avoids a stubs dependency).
 
 const ABSPATH = '/';
+const WP_CONTENT_DIR = '/wp-content';
 const WP_DEBUG = false;
 const REST_REQUEST = false;
 
@@ -39,6 +40,7 @@ function wp_mkdir_p(string $target): bool {}
 function add_filter(string $hook_name, callable $callback, int $priority = 10, int $accepted_args = 1): true {}
 function has_filter(string $hook_name, callable|false $callback = false): bool|int {}
 function do_action(string $hook_name, mixed ...$arg): void {}
+function content_url(string $path = ''): string {}
 function home_url(string $path = '', ?string $scheme = null): string {}
 function admin_url(string $path = '', string $scheme = 'admin'): string {}
 /** @param array<mixed> $args */

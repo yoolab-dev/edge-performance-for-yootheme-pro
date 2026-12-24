@@ -2,7 +2,7 @@
 
 Makes YOOtheme Pro sites paint sooner without breaking their layout. Open source (MIT).
 
-**Status:** 0.1.2 (WordPress and Joomla). Not yet published. Spec: [`docs/spec.md`](docs/spec.md).
+**Status:** 0.1.3 (WordPress and Joomla). Spec: [`docs/spec.md`](docs/spec.md).
 Evidence (lab measurements): [`docs/results/`](docs/results/).
 
 ## What it does
@@ -26,7 +26,8 @@ Font preloading exists but is **off by default**: it helped one lab site and hur
 
 ## Requirements
 
-YOOtheme Pro 5.0.x as the active theme; WordPress 6.4+ or Joomla 5/6 (tested on 6.2); PHP 8.3+, MySQL/MariaDB
+YOOtheme Pro 5.0.60 or newer (5.0.x) as the active theme: older versions have a known remote code
+execution hole (CVE-2026-154967) in YOOtheme itself; WordPress 6.4+ or Joomla 5/6 (tested on 6.2); PHP 8.3+, MySQL/MariaDB
 on Joomla. Without YOOtheme Pro the plugin is inert.
 
 ## Settings
