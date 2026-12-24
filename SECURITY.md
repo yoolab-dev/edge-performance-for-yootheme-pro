@@ -2,8 +2,7 @@
 
 Please report vulnerabilities **privately**, never in a public issue.
 
-- Once the repository is published, use its private vulnerability reporting: "Security" tab, then
-  "Report a vulnerability".
+- Use this repository's private vulnerability reporting: "Security" tab, then "Report a vulnerability".
 - Include the affected version, the CMS, the YOOtheme Pro version, and the steps to reproduce.
 
 You will get an acknowledgement within 7 days. Fixes are released as patch versions and credited

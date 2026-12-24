@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <extension type="plugin" group="system" method="upgrade">
-    <name>System - Edge Performance for YOOtheme Pro</name>
+    <name>System - Yoolab Edge Performance for YOOtheme Pro</name>
     <author>Lucas C.S.</author>
     <authorEmail>lucascs@protonmail.com</authorEmail>
     <authorUrl>https://github.com/lucascouts</authorUrl>
@@ -57,6 +57,12 @@
                 <field name="font_preload" type="radio" layout="joomla.form.field.radio.switcher" default="0"
                     label="Preload fonts"
                     description="Helps some sites and slows others (it competes with the LCP image). Measure before enabling.">
+                    <option value="0">JNO</option>
+                    <option value="1">JYES</option>
+                </field>
+                <field name="hold_paint" type="radio" layout="joomla.form.field.radio.switcher" default="0"
+                    label="Wait for the first section"
+                    description="The browser paints only once the first section has fully arrived, so galleries do not resize while loading. The first paint comes slightly later, more so on slow connections. Measure before enabling.">
                     <option value="0">JNO</option>
                     <option value="1">JYES</option>
                 </field>

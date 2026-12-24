@@ -37,7 +37,7 @@ final class Plugin
     {
         /**
          * Filters the feature switches (saved from Settings → Edge Performance): defer, lcp, beacon,
-         * font_fallback (bool, default true), font_preload (default false). The filter wins.
+         * font_fallback (bool, default true), font_preload and hold_paint (default false). The filter wins.
          *
          * @param array<string, bool> $values
          */

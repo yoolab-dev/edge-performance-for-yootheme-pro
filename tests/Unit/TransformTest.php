@@ -6,6 +6,7 @@ use EdgePerf\Html;
 use EdgePerf\Transform\DeferScripts;
 use EdgePerf\Transform\FontFallback;
 use EdgePerf\Transform\FontPreload;
+use EdgePerf\Transform\HoldFirstPaint;
 use EdgePerf\Transform\LcpImages;
 use EdgePerf\Transform\PreinitLayout;
 
@@ -300,4 +301,37 @@ describe('Html::themeCssPath', function () {
         ['/m/darkmode/css/theme.1.alt.css', null],
         ['/t/css/custom.css', null],
     ]);
+});
+
+describe('HoldFirstPaint', function () {
+    $page = fn(string $body): string => '<html><head><title>x</title></head><body><div class="uk-section">header</div><main id="tm-main">' . $body . '</main></body></html>';
+
+    it('makes the browser wait for the second section after #tm-main', function () use ($page) {
+        $t = new HoldFirstPaint();
+        $out = $t->apply($page('<div class="uk-section-default uk-section">a</div><div class="uk-section-muted uk-section uk-section-large">b</div><div class="uk-section">c</div>'));
+        expect($t->held)->toBeTrue();
+        expect($out)->toContain('<link rel="expect" href="#edgeperf-fold" blocking="render">' . "\n</head>")
+            ->toContain('<div id="edgeperf-fold" class="uk-section-muted uk-section uk-section-large">b')
+            ->and(substr_count($out, 'id="edgeperf-fold"'))->toBe(1);
+    });
+
+    it('uses the section\'s own id, encoded for a URL fragment', function () use ($page) {
+        $out = (new HoldFirstPaint())->apply($page('<div class="uk-section">a</div><div id="template-3Yq#1" class="uk-section">b</div>'));
+        expect($out)->toContain('href="#template-3Yq%231"')->not->toContain('edgeperf-fold');
+    });
+
+    it('leaves the page alone without a second section', function (string $body) use ($page) {
+        $t = new HoldFirstPaint();
+        expect($t->apply($page($body)))->toBe($page($body))->and($t->held)->toBeFalse();
+    })->with([
+        'one section' => ['<div class="uk-section">a</div>'],
+        'similar class names' => ['<div class="uk-section">a</div><div class="uk-section-default">b</div><div class="my-uk-section">c</div>'],
+        'in a script' => ['<div class="uk-section">a</div><script>var s = \'<div class="uk-section">\';</script>'],
+        'in a comment' => ['<div class="uk-section">a</div><!-- <div class="uk-section">b</div> -->'],
+    ]);
+
+    it('is off by default', function () {
+        expect(EdgePerf\Settings::fromArray([])->holdPaint)->toBeFalse()
+            ->and(EdgePerf\Settings::fromArray(['hold_paint' => true])->holdPaint)->toBeTrue();
+    });
 });

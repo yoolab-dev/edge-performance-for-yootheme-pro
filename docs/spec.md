@@ -1,11 +1,11 @@
-# Edge Performance for YOOtheme Pro — specification (draft v0.1)
+# Yoolab Edge Performance for YOOtheme Pro — specification (draft v0.1)
 
 - **Date:** 2026-12-11 · **Status:** draft v0.1. M0 (WordPress) implemented in `perf-plugin/`: `composer check` green (51 Pest + 7 node tests, PHPStan 8, Pint), opengrep 0 findings; lab e2e on 2 sites, 9 pages: every page +1…+6 points, beacon learned the same offsets as the hand measurements. M3 step 1 (metric-matched fallback fonts) closed greenfield /news/ CLS 0.112 → 0.000 (`perf-lab/results/2026-12-11-m3-font-fallback.md`); all 9 lab pages CLS ≤ 0.04. Results: `perf-lab/results/2026-12-11-m0-plugin.md`. M0 committed (88a1e31), M3 step 1 committed (f25e4bb). M1 (settings screen, cache purge for LiteSpeed/FlyingPress/WP Rocket, optimiser exclusions, cleanup, uninstall) committed (2a6d073). M2 (Joomla 5/6 system plugin) implemented and lab-tested on jm-woolberry, Joomla 6.2 (`perf-lab/results/2026-12-11-m2-joomla.md`), committed (84a4a09). 0.1.0 release checks done (`perf-lab/results/2026-12-11-release-0.1.0.md`): 13/14 lab pages gain or hold, mean +3.4; security review fixed. Not released.
 - **Research:** [`../research/2026-12-10-performance-plugin-research.md`](../research/2026-12-10-performance-plugin-research.md)
 - **Evidence:** `perf-lab/results/` — baseline, experiments 1–4 (3 sites, WordPress + Joomla).
 - **Portfolio:** plugin #7 in [`../plugin-portfolio.md`](../plugin-portfolio.md). The portfolio row says
   "critical CSS, unused UIkit removal, font preload"; the experiments changed the plan (see §2).
-- **Name:** Edge Performance for YOOtheme Pro (provisional). Code prefix `edgeperf`: namespace `EdgePerf\`,
+- **Name:** Yoolab Edge Performance for YOOtheme Pro. Code prefix `edgeperf`: namespace `EdgePerf\`,
   REST namespace `edgeperf/v1`, option `edgeperf_profile`, CSS custom property `--edgeperf-offset`.
 - **Package:** own repository `perf-plugin/`, same shape as `dark-mode/`.
 - **Licence:** MIT (0.1.0 was GPL-2.0-or-later), every feature open source.

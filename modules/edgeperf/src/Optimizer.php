@@ -8,6 +8,7 @@ use EdgePerf\Profile\Profile;
 use EdgePerf\Transform\DeferScripts;
 use EdgePerf\Transform\FontFallback;
 use EdgePerf\Transform\FontPreload;
+use EdgePerf\Transform\HoldFirstPaint;
 use EdgePerf\Transform\LcpImages;
 use EdgePerf\Transform\PreinitLayout;
 
@@ -77,6 +78,12 @@ final class Optimizer
             $fonts = new FontPreload();
             $html = $fonts->apply($html, $this->readCss);
             $this->report['fonts'] = $fonts->count;
+        }
+
+        if ($this->settings->holdPaint) {
+            $hold = new HoldFirstPaint();
+            $html = $hold->apply($html);
+            $this->report['hold_paint'] = $hold->held;
         }
 
         $needs = $this->settings->beacon ? $this->profile->needs($path, $usesOffset, $now) : [];

@@ -68,6 +68,7 @@ final class Admin
             'beacon' => [$s->beacon, 'Learn from visits', 'A small inline script measures the LCP image, header offset and font metrics, once per page and session, and reports them anonymously.'],
             'font_fallback' => [$s->fontFallback, 'Size-matched fallback fonts', 'While web fonts load, text uses Arial scaled to the same size, so the swap moves nothing. Serves a copy of theme.css from uploads/edgeperf.'],
             'font_preload' => [$s->fontPreload, 'Preload fonts', 'Helps some sites and slows others (it competes with the LCP image). Measure before enabling.'],
+            'hold_paint' => [$s->holdPaint, 'Wait for the first section', 'The browser paints only once the first section has fully arrived, so galleries do not resize while loading. The first paint comes slightly later, more so on slow connections. Measure before enabling.'],
         ];
         $flag = $_GET['edgeperf'] ?? '';
         $notice = ['saved' => 'Settings saved.', 'reset' => 'Learned data cleared; pages will be measured again.'][is_string($flag) ? $flag : ''] ?? null;
