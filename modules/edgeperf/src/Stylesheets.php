@@ -20,10 +20,20 @@ final class Stylesheets
      */
     public const MAX_COPIES = 100; // ~60 MB worst case at ~600 KB per copy
 
-    /** Reads a stylesheet by URL path, only inside $root and only *.css. */
-    public static function reader(string $root): \Closure
+    /**
+     * Reads a stylesheet by URL path, only inside $root and only *.css.
+     *
+     * @param string $urlBase URL path that $root is served from ('' = the domain root); other URLs are not read
+     */
+    public static function reader(string $root, string $urlBase = ''): \Closure
     {
-        return static function (string $urlPath) use ($root): ?string {
+        $prefix = rtrim($urlBase, '/') . '/';
+
+        return static function (string $urlPath) use ($root, $prefix): ?string {
+            if (!str_starts_with($urlPath, $prefix)) {
+                return null;
+            }
+            $urlPath = substr($urlPath, strlen($prefix));
             $base = realpath($root);
             $file = realpath(rtrim($root, '/') . '/' . ltrim($urlPath, '/'));
             if ($base === false || $file === false || !str_starts_with($file, $base . DIRECTORY_SEPARATOR) || !str_ends_with($file, '.css')) {

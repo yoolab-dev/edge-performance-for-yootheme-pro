@@ -26,13 +26,12 @@ final class Site
     public function render(string $html, string $path, Settings $settings, string $endpoint): string
     {
         $base = rtrim(Uri::root(true), '/');
-        $read = Stylesheets::reader(JPATH_ROOT);
         $optimizer = new Optimizer(
             $settings,
             (new DbProfileStore($this->store))->load(),
             $endpoint,
             // Stylesheet URLs carry the site's base path (subfolder installs); files live under JPATH_ROOT.
-            static fn(string $urlPath): ?string => $read($base !== '' && str_starts_with($urlPath, $base . '/') ? substr($urlPath, strlen($base)) : $urlPath),
+            Stylesheets::reader(JPATH_ROOT, $base),
             Stylesheets::publisher(JPATH_ROOT . '/' . self::MEDIA, $base . '/' . self::MEDIA),
         );
 

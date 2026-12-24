@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace EdgePerf\Transform;
 
+use EdgePerf\Html;
+
 /**
  * Opt-in: <link rel=preload as=font> for the Latin subset (unicode-range with U+??, U+0000-00FF, or none)
  * of every @font-face in the page's theme.css. It removed a font-swap layout shift on one lab site (+4…6)
@@ -18,7 +20,7 @@ final class FontPreload
      */
     public function apply(string $html, callable $readCss): string
     {
-        if (!preg_match('/<link\b[^>]*\shref="([^"]*\/css\/theme(?:\.\d+)?\.css)(?:\?[^"]*)?"[^>]*>/i', $html, $m, PREG_OFFSET_CAPTURE)) {
+        if (!preg_match(Html::THEME_CSS_LINK, $html, $m, PREG_OFFSET_CAPTURE)) {
             return $html;
         }
         $cssPath = (string) parse_url(html_entity_decode($m[1][0]), PHP_URL_PATH);

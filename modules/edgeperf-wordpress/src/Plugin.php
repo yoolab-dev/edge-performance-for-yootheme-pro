@@ -57,7 +57,8 @@ final class Plugin
                 $this->settings(),
                 $this->store->load(),
                 rest_url(self::REST_NAMESPACE . '/beacon'),
-                Stylesheets::reader(ABSPATH),
+                // The theme's URL and directory differ when WordPress lives in a subfolder or wp-content moved.
+                Stylesheets::reader(WP_CONTENT_DIR, (string) parse_url(content_url(), PHP_URL_PATH)),
                 $this->cssPublisher(),
             );
             $out = $optimizer->process($html, $path === '' ? '/' : $path, time());

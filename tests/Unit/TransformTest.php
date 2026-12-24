@@ -288,3 +288,16 @@ describe('FontFallback', function () {
         expect((new FontFallback())->apply($html, $other, fn(): string => $css, $never))->toBe($html);
     });
 });
+
+describe('Html::themeCssPath', function () {
+    it('finds the theme stylesheet, including the RTL one', function (string $href, ?string $path) {
+        expect(Html::themeCssPath('<link rel="stylesheet" href="' . $href . '">'))->toBe($path);
+    })->with([
+        ['/t/css/theme.css?ver=1', '/t/css/theme.css'],
+        ['https://e.test/t/css/theme.1.css', '/t/css/theme.1.css'],
+        ['/t/css/theme.1.rtl.css?ver=1', '/t/css/theme.1.rtl.css'],
+        ['/t/css/theme.rtl.css', '/t/css/theme.rtl.css'],
+        ['/m/darkmode/css/theme.1.alt.css', null],
+        ['/t/css/custom.css', null],
+    ]);
+});

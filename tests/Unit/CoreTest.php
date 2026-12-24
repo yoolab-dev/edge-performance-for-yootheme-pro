@@ -37,6 +37,16 @@ describe('Stylesheets', function () {
         expect($read('/css/missing.css'))->toBeNull();
     });
 
+    it('maps the URL path the root is served from (site in a subfolder)', function () {
+        foreach (['/blog', '/blog/'] as $base) {
+            $read = Stylesheets::reader($this->dir . '/site', $base);
+            expect($read('/blog/css/theme.css'))->toBe('a{}');
+            expect($read('/css/theme.css'))->toBeNull();
+            expect($read('/blogger/css/theme.css'))->toBeNull();
+            expect($read('/blog/../../secret.css'))->toBeNull();
+        }
+    });
+
     it('publishes content-addressed copies and cleans up unused ones', function () {
         $publish = Stylesheets::publisher($this->dir . '/pub', 'https://e.test/pub');
         expect($publish('../../x', 'a{}'))->toBeNull();
