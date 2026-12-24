@@ -107,7 +107,7 @@ final class EdgePerf extends CMSPlugin implements SubscriberInterface
     private function settings(): Settings
     {
         $values = [];
-        foreach (['defer' => 1, 'lcp' => 1, 'beacon' => 1, 'font_fallback' => 1, 'font_preload' => 0] as $key => $default) {
+        foreach (['defer' => 1, 'lcp' => 1, 'beacon' => 1, 'font_fallback' => 1, 'font_preload' => 0, 'hold_paint' => 0] as $key => $default) {
             $values[$key] = (int) $this->params->get($key, $default) === 1;
         }
 

@@ -22,7 +22,11 @@ the page jump (CLS up to 0.98), because UIkit sizes many components only from JS
    measured width and line metrics (`size-adjust`, `ascent-override`), served as a copy of theme.css in
    `uploads/edgeperf/` (WordPress) or `media/edgeperf/` (Joomla). No extra download.
 
-Font preloading exists but is **off by default**: it helped one lab site and hurt another.
+Two switches are **off by default**; measure before enabling them:
+
+- **Font preloading** helped one lab site and hurt another.
+- **Wait for the first section** holds the first paint until the first section's HTML has arrived. It stops
+  galleries from resizing when the browser paints a half-received page; the first paint comes a little later.
 
 ## Requirements
 
